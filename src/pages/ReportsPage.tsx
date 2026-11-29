@@ -203,7 +203,7 @@ export function ReportsPage() {
         {[
           { label: 'Reports available', value: stats.totalInvestigations, icon: FileBarChart, tone: 'text-accent' },
           { label: 'Profiles found', value: stats.foundMatches, icon: ShieldCheck, tone: 'text-emerald-300' },
-          { label: 'Mean confidence', value: `${stats.averageConfidence}%`, icon: FileText, tone: 'text-slate-300' },
+          { label: 'Mean confidence', value: stats.averageConfidence === null ? 'N/A' : `${stats.averageConfidence}%`, icon: FileText, tone: 'text-slate-300' },
         ].map((item) => {
           const Icon = item.icon
           return (

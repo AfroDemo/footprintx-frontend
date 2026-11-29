@@ -38,7 +38,7 @@ export function StatsGrid({ stats, series }: { stats: DashboardStats; series: Ac
       />
       <StatCard
         label="Mean confidence"
-        value={`${stats.averageConfidence}%`}
+        value={stats.averageConfidence === null ? 'N/A' : `${stats.averageConfidence}%`}
         hint="Heuristic score — not identity proof"
         icon={TriangleAlert}
         accent="amber"

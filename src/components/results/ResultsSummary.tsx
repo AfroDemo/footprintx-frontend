@@ -1,4 +1,4 @@
-import { Fingerprint, Gauge, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { Fingerprint, Gauge, TriangleAlert } from 'lucide-react'
 import type { Investigation } from '@/types'
 import { getInvestigationStats } from '@/utils/stats'
 import { cn } from '@/utils/cn'
@@ -15,11 +15,15 @@ export function ResultsSummary({ investigation }: { investigation: Investigation
   const stats = getInvestigationStats(investigation)
 
   const items = [
-    { label: 'Profiles discovered', value: stats.total, icon: Fingerprint, tone: 'cyan' as const },
-    { label: 'Found', value: stats.found, icon: ShieldCheck, tone: 'emerald' as const },
+    { label: 'Profiles discovered', value: stats.found, icon: Fingerprint, tone: 'cyan' as const },
     { label: 'Not found', value: stats.notFound, icon: TriangleAlert, tone: 'amber' as const },
     { label: 'Errors', value: stats.error, icon: TriangleAlert, tone: 'rose' as const },
-    { label: 'Mean confidence', value: `${stats.averageConfidence}%`, icon: Gauge, tone: 'slate' as const },
+    {
+      label: 'Mean confidence',
+      value: stats.averageConfidence === null ? 'N/A' : `${stats.averageConfidence}%`,
+      icon: Gauge,
+      tone: 'slate' as const,
+    },
   ]
 
   return (

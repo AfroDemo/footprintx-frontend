@@ -65,7 +65,7 @@ export function InvestigationPage() {
     () =>
       investigation
         ? getInvestigationStats(investigation)
-        : { total: 0, found: 0, notFound: 0, error: 0, averageConfidence: 0 },
+        : { total: 0, found: 0, notFound: 0, error: 0, averageConfidence: null },
     [investigation],
   )
 
@@ -270,6 +270,15 @@ export function InvestigationPage() {
             </div>
           ) : null}
 
+          {investigation.identifier.type === 'phone' && stats.found === 0 ? (
+            <div className="panel border-accent-500/25 bg-accent-500/[0.045] p-4">
+              <p className="text-[11px] leading-relaxed text-cyan-200/90">
+                Phone number validation completed. The number format is valid, but social profile
+                discovery is not supported by the currently configured sources.
+              </p>
+            </div>
+          ) : null}
+
           <ResultsSummary investigation={investigation} />
 
           <div className="panel overflow-hidden">
@@ -277,7 +286,7 @@ export function InvestigationPage() {
               <div>
                 <h2 className="text-[13px] font-semibold text-slate-100">Discovered profiles</h2>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  {filtered.length} of {stats.total} records · sorted by{' '}
+                  {filtered.length} of {stats.found} found profiles · sorted by{' '}
                   {sort === 'confidence' ? 'confidence' : sort === 'platform' ? 'platform' : 'last checked'}
                 </p>
               </div>

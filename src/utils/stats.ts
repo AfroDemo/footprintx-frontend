@@ -5,7 +5,7 @@ export interface InvestigationStats {
   found: number
   notFound: number
   error: number
-  averageConfidence: number
+  averageConfidence: number | null
 }
 
 export function getInvestigationStats(investigation: Investigation): InvestigationStats {
@@ -13,21 +13,23 @@ export function getInvestigationStats(investigation: Investigation): Investigati
   const found = results.filter((result) => result.discoveryStatus === 'found').length
   const notFound = results.filter((result) => result.discoveryStatus === 'not-found').length
   const error = results.filter((result) => result.discoveryStatus === 'error').length
+  const foundResults = results.filter((result) => result.discoveryStatus === 'found')
   const averageConfidence =
-    results.length === 0
-      ? 0
-      : Math.round(results.reduce((sum, result) => sum + result.confidence, 0) / results.length)
+    foundResults.length === 0
+      ? null
+      : Math.round(foundResults.reduce((sum, result) => sum + result.confidence, 0) / foundResults.length)
 
-  return { total: results.length, found, notFound, error, averageConfidence }
+  return { total: found, found, notFound, error, averageConfidence }
 }
 
 export function getDashboardStats(investigations: Investigation[]): DashboardStats {
   const allResults = investigations.flatMap((investigation) => investigation.results ?? [])
-  const foundMatches = allResults.filter((result) => result.discoveryStatus === 'found').length
+  const foundResults = allResults.filter((result) => result.discoveryStatus === 'found')
+  const foundMatches = foundResults.length
   const averageConfidence =
-    allResults.length === 0
-      ? 0
-      : Math.round(allResults.reduce((sum, result) => sum + result.confidence, 0) / allResults.length)
+    foundResults.length === 0
+      ? null
+      : Math.round(foundResults.reduce((sum, result) => sum + result.confidence, 0) / foundResults.length)
   const successful = investigations.filter(
     (investigation) =>
       investigation.status === 'completed' ||
@@ -36,7 +38,7 @@ export function getDashboardStats(investigations: Investigation[]): DashboardSta
 
   return {
     totalInvestigations: investigations.length,
-    profilesDiscovered: allResults.length,
+    profilesDiscovered: foundMatches,
     foundMatches,
     averageConfidence,
     successRate: investigations.length === 0 ? 0 : Math.round((successful / investigations.length) * 100),

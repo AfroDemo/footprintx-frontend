@@ -76,7 +76,7 @@ export function ActivityChart({ data, className }: ActivityChartProps) {
             <h2 className="text-[13px] font-semibold text-slate-100">Discovery activity</h2>
           </div>
           <p className="mt-1 text-[11px] text-slate-500">
-            Synthetic 14-day series · {totalProfiles} profiles across {totalInvestigations} investigations
+            Activity series · {totalProfiles} profiles across {totalInvestigations} investigations
           </p>
         </div>
         <div className="flex items-center gap-4">
@@ -104,7 +104,7 @@ export function ActivityChart({ data, className }: ActivityChartProps) {
           viewBox={`0 0 ${width} ${height}`}
           className="h-[168px] w-full"
           role="img"
-          aria-label={`Synthetic discovery activity over the last 14 days: ${totalProfiles} profiles and ${totalInvestigations} investigations.`}
+          aria-label={`Discovery activity over the last 14 days: ${totalProfiles} profiles and ${totalInvestigations} investigations.`}
           preserveAspectRatio="none"
         >
           <defs>

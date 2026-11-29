@@ -68,7 +68,7 @@ export function AppShell() {
         </main>
         <footer className="no-print border-t border-line/40 px-4 py-4 sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-[1440px] flex-col gap-1 text-[10px] text-slate-600 sm:flex-row sm:items-center sm:justify-between">
-            <span>FootprintX v0.1.0 · Frontend checkpoint · Synthetic demonstration data</span>
+            <span>FootprintX v0.1.0 · Local development · Real API data</span>
             <span className="font-mono uppercase tracking-[0.08em]">
               Public sources only · Authorised investigations
             </span>

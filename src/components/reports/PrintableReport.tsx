@@ -108,10 +108,10 @@ export function PrintableReport({
 
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
-              { label: 'Profiles discovered', value: stats.total },
-              { label: 'Found', value: stats.found },
+              { label: 'Profiles discovered', value: stats.found },
               { label: 'Not found', value: stats.notFound },
-              { label: 'Mean confidence', value: `${stats.averageConfidence}%` },
+              { label: 'Errors', value: stats.error },
+              { label: 'Mean confidence', value: stats.averageConfidence === null ? 'N/A' : `${stats.averageConfidence}%` },
             ].map((item) => (
               <div key={item.label} className="rounded-lg border border-line bg-ink-900/40 px-3 py-2.5">
                 <p className="text-[8px] uppercase tracking-[0.1em] text-slate-600">{item.label}</p>

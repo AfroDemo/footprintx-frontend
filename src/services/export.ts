@@ -14,15 +14,15 @@ export interface ReportPayload {
 }
 
 export const DEMO_DISCLAIMER =
-  'This report contains synthetic demonstration data generated for the FootprintX MVP. It does not describe real people or real online activity. A matching username does not establish that accounts belong to the same individual.'
+  'This report contains results from live public API queries. Source verification confirms profile existence only — it does not prove that multiple profiles belong to the same individual. Confidence scores are heuristic indicators, not identity proof.'
 
 export function buildReportPayload(investigation: Investigation): ReportPayload {
   return {
     report: {
       generatedAt: new Date().toISOString(),
-      generator: 'FootprintX v0.1.0 (frontend checkpoint)',
+      generator: 'FootprintX v0.1.0 (local development)',
       schemaVersion: '1.0',
-      classification: 'DEMO — SYNTHETIC DATA',
+      classification: 'LOCAL DEVELOPMENT — REAL API DATA',
       disclaimer: DEMO_DISCLAIMER,
     },
     investigation,

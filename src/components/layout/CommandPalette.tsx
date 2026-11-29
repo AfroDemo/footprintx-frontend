@@ -194,7 +194,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
           </span>
         </span>
         <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-slate-600">
-          Synthetic demo data
+          Local development data
         </span>
       </div>
     </Modal>

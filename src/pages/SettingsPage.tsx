@@ -368,12 +368,12 @@ export function SettingsPage() {
           <dl className="divide-y divide-line-soft/60">
             {[
               { label: 'Product', value: 'FootprintX — OSINT Aggregation Platform' },
-              { label: 'Version', value: 'v0.1.0 · frontend checkpoint' },
-              { label: 'Environment', value: 'Demonstration · synthetic data' },
+              { label: 'Version', value: 'v0.1.0 · local development' },
+              { label: 'Environment', value: 'Local development · real API data' },
               { label: 'Frontend', value: 'React 19 · TypeScript · Tailwind CSS' },
-              { label: 'Backend', value: 'FastAPI integration pending (checkpoint 2)' },
-              { label: 'Storage', value: 'Browser localStorage' },
-              { label: 'Data sources', value: 'Simulated public connector responses' },
+              { label: 'Backend', value: 'FastAPI · live backend' },
+              { label: 'Storage', value: 'Browser localStorage (settings) · SQLite (backend)' },
+              { label: 'Data sources', value: 'Live public API responses' },
             ].map((row) => (
               <div key={row.label} className="flex items-start justify-between gap-4 px-5 py-2.5">
                 <dt className="text-[10px] text-slate-500">{row.label}</dt>

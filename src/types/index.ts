@@ -113,7 +113,7 @@ export interface DashboardStats {
   totalInvestigations: number
   profilesDiscovered: number
   foundMatches: number
-  averageConfidence: number
+  averageConfidence: number | null
   successRate: number
 }
 

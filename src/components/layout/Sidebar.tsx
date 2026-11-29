@@ -119,10 +119,10 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
             <div className="rounded-lg border border-line-soft bg-ink-850/50 p-3">
               <div className="flex items-center gap-2">
                 <Building2 className="h-3.5 w-3.5 text-slate-500" aria-hidden />
-                <span className="text-[11px] font-medium text-slate-300">Demo workspace</span>
+                <span className="text-[11px] font-medium text-slate-300">Local workspace</span>
               </div>
               <p className="mt-1.5 text-[10px] leading-relaxed text-slate-500">
-                Technical assignment · frontend checkpoint. Synthetic data only.
+                Local development · real API data
               </p>
               <div className="mt-2.5 flex items-center gap-1.5">
                 <ShieldCheck className="h-3 w-3 text-accent/70" aria-hidden />
@@ -163,7 +163,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile
 
           <div className={cn('mt-3 flex items-center justify-between px-1', collapsed && 'lg:justify-center')}>
             <span className={cn('font-mono text-[9px] uppercase tracking-[0.1em] text-slate-600', collapsed && 'lg:hidden')}>
-              v0.1.0 · demo
+              v0.1.0 · local
             </span>
             <button
               type="button"

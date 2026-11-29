@@ -34,7 +34,7 @@ export function ResultsTable({ results }: ResultsTableProps) {
   return (
     <>
       <div className="hidden overflow-x-auto md:block">
-        <table className="data-table">
+        <table className="data-table min-w-[720px]">
           <thead>
             <tr>
               <th scope="col">Platform</th>

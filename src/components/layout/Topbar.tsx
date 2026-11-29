@@ -49,10 +49,10 @@ const NOTIFICATIONS = [
   },
   {
     id: 'n3',
-    title: 'Demo environment active',
-    body: 'All records are synthetic. Connector calls are simulated.',
+    title: 'Local development active',
+    body: 'All records come from live public API queries. Connector calls are real.',
     time: '2h ago',
-    tone: 'neutral' as const,
+    tone: 'info' as const,
     icon: ShieldCheck,
   },
 ]
