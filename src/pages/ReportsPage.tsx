@@ -25,11 +25,17 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 
 type StatusFilter = 'all' | InvestigationStatus
 
-const STATUS_OPTIONS: StatusFilter[] = ['all', 'completed', 'partial', 'failed', 'running']
+const STATUS_OPTIONS: StatusFilter[] = [
+  'all',
+  'completed',
+  'completed_with_errors',
+  'failed',
+  'running',
+]
 const STATUS_LABELS: Record<StatusFilter, string> = {
   all: 'All',
   completed: 'Completed',
-  partial: 'Partial',
+  completed_with_errors: 'Completed with errors',
   failed: 'Failed',
   running: 'Running',
 }
@@ -67,7 +73,7 @@ export function ReportsPage() {
     const base: Record<StatusFilter, number> = {
       all: investigations.length,
       completed: 0,
-      partial: 0,
+      completed_with_errors: 0,
       failed: 0,
       running: 0,
     }

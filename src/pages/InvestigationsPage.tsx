@@ -18,11 +18,17 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 
 type StatusFilter = 'all' | InvestigationStatus
 
-const STATUS_OPTIONS: StatusFilter[] = ['all', 'completed', 'partial', 'failed', 'running']
+const STATUS_OPTIONS: StatusFilter[] = [
+  'all',
+  'completed',
+  'completed_with_errors',
+  'failed',
+  'running',
+]
 const STATUS_LABELS: Record<StatusFilter, string> = {
   all: 'All',
   completed: 'Completed',
-  partial: 'Partial',
+  completed_with_errors: 'Completed with errors',
   failed: 'Failed',
   running: 'Running',
 }

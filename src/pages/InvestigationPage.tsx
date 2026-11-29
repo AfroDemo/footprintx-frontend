@@ -260,10 +260,10 @@ export function InvestigationPage() {
         </div>
       ) : (
         <>
-          {investigation.status === 'partial' ? (
+          {investigation.status === 'completed_with_errors' ? (
             <div className="panel border-amber-400/25 bg-amber-400/[0.045] p-4">
               <p className="text-[11px] leading-relaxed text-amber-200/90">
-                Partial results — {investigation.connectorsFailed} of{' '}
+                Completed with errors — {investigation.connectorsFailed} of{' '}
                 {investigation.connectorsQueried} connectors errored. Profiles below reflect
                 successful responses only; review coverage before drawing conclusions.
               </p>

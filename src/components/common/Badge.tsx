@@ -129,8 +129,8 @@ const INVESTIGATION_CONFIG: Record<
     className: 'border-verified/25 bg-verified/10 text-emerald-300',
     dot: 'bg-verified',
   },
-  partial: {
-    label: 'Partial',
+  completed_with_errors: {
+    label: 'Completed with errors',
     className: 'border-possible/25 bg-possible/10 text-amber-300',
     dot: 'bg-possible',
   },

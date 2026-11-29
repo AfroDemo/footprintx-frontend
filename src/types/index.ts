@@ -22,7 +22,7 @@ export type SourceVerificationStatus = (typeof SOURCE_VERIFICATION_STATUSES)[num
 export const IDENTITY_CONFIDENCES = ['low', 'medium', 'high'] as const
 export type IdentityConfidence = (typeof IDENTITY_CONFIDENCES)[number]
 
-export const INVESTIGATION_STATUSES = ['running', 'completed', 'partial', 'failed'] as const
+export const INVESTIGATION_STATUSES = ['running', 'completed', 'completed_with_errors', 'failed'] as const
 export type InvestigationStatus = (typeof INVESTIGATION_STATUSES)[number]
 
 export type InvestigationDepth = 'quick' | 'standard' | 'deep'

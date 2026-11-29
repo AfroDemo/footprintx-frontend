@@ -29,7 +29,9 @@ export function getDashboardStats(investigations: Investigation[]): DashboardSta
       ? 0
       : Math.round(allResults.reduce((sum, result) => sum + result.confidence, 0) / allResults.length)
   const successful = investigations.filter(
-    (investigation) => investigation.status === 'completed' || investigation.status === 'partial',
+    (investigation) =>
+      investigation.status === 'completed' ||
+      investigation.status === 'completed_with_errors',
   ).length
 
   return {
