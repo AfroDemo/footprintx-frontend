@@ -13,16 +13,14 @@ import {
   RotateCcw,
   Server,
   Settings2,
+  SlidersHorizontal,
   ShieldAlert,
   ShieldCheck,
-  SlidersHorizontal,
-  Trash2,
 } from 'lucide-react'
 import type { ConnectorCategory, InvestigationDepth } from '@/types'
 import { CONNECTORS } from '@/data/connectors'
 import { CONNECTOR_CATEGORY_LABELS } from '@/data/platforms'
 import { useSettings } from '@/context/settings-context'
-import { useInvestigations } from '@/context/investigations-context'
 import { useToast } from '@/context/toast-context'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { BrandIcon } from '@/components/common/BrandIcon'
@@ -65,11 +63,9 @@ export function SettingsPage() {
   useDocumentTitle('Settings')
   const { hash } = useLocation()
   const { settings, updateSettings, toggleConnector, resetSettings } = useSettings()
-  const { investigations, resetDemoData } = useInvestigations()
   const { pushToast } = useToast()
 
   const [category, setCategory] = useState<CategoryFilter>('all')
-  const [confirmDataReset, setConfirmDataReset] = useState(false)
   const [confirmPreferencesReset, setConfirmPreferencesReset] = useState(false)
 
   useEffect(() => {
@@ -92,16 +88,6 @@ export function SettingsPage() {
       title: enabled ? 'Connector enabled' : 'Connector disabled',
       description: `${name} will ${enabled ? 'be included in' : 'be excluded from'} new investigations.`,
       variant: 'info',
-    })
-  }
-
-  const handleDataReset = () => {
-    resetDemoData()
-    setConfirmDataReset(false)
-    pushToast({
-      title: 'Demonstration data restored',
-      description: 'Seven seeded investigations have been reloaded.',
-      variant: 'success',
     })
   }
 
@@ -366,40 +352,9 @@ export function SettingsPage() {
               <h2 className="text-[13px] font-semibold text-slate-100">Data management</h2>
             </div>
             <p className="mt-1.5 text-[10px] leading-relaxed text-slate-500">
-              This build stores {investigations.length} investigations in browser local storage.
-              Resetting restores the seven seeded demonstration records.
+              Investigations are stored server-side via the FastAPI backend. Use the reports page
+              to view, export, and print your investigation records.
             </p>
-
-            {confirmDataReset ? (
-              <div className="mt-3 rounded-lg border border-danger/25 bg-danger/[0.04] p-3">
-                <p className="text-[10px] leading-relaxed text-rose-200/90">
-                  Restore seeded data? Any investigations you created in this browser will be
-                  removed.
-                </p>
-                <div className="mt-2.5 flex gap-2">
-                  <button type="button" className="btn btn-danger btn-sm" onClick={handleDataReset}>
-                    <Trash2 className="h-3 w-3" aria-hidden />
-                    Confirm reset
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => setConfirmDataReset(false)}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-danger btn-sm mt-3"
-                onClick={() => setConfirmDataReset(true)}
-              >
-                <RotateCcw className="h-3 w-3" aria-hidden />
-                Reset demonstration data
-              </button>
-            )}
           </div>
         </div>
       </div>

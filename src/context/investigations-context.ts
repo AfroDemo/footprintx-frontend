@@ -5,7 +5,6 @@ export interface InvestigationsContextValue {
   investigations: Investigation[]
   addInvestigation: (investigation: Investigation) => void
   getInvestigation: (id: string) => Investigation | undefined
-  resetDemoData: () => void
 }
 
 export const InvestigationsContext = createContext<InvestigationsContextValue | null>(null)

@@ -13,8 +13,14 @@ export const PLATFORM_KEYS = [
 ] as const
 export type PlatformKey = (typeof PLATFORM_KEYS)[number]
 
-export const MATCH_STATUSES = ['verified', 'possible', 'unverified'] as const
-export type MatchStatus = (typeof MATCH_STATUSES)[number]
+export const DISCOVERY_STATUSES = ['found', 'not-found', 'error'] as const
+export type DiscoveryStatus = (typeof DISCOVERY_STATUSES)[number]
+
+export const SOURCE_VERIFICATION_STATUSES = ['verified', 'unverified'] as const
+export type SourceVerificationStatus = (typeof SOURCE_VERIFICATION_STATUSES)[number]
+
+export const IDENTITY_CONFIDENCES = ['low', 'medium', 'high'] as const
+export type IdentityConfidence = (typeof IDENTITY_CONFIDENCES)[number]
 
 export const INVESTIGATION_STATUSES = ['running', 'completed', 'partial', 'failed'] as const
 export type InvestigationStatus = (typeof INVESTIGATION_STATUSES)[number]
@@ -37,12 +43,14 @@ export interface DiscoveryResult {
   profileUrl: string | null
   source: string
   sourceUrl: string
-  matchStatus: MatchStatus
+  discoveryMethod: string
+  discoveryStatus: DiscoveryStatus
+  sourceVerificationStatus: SourceVerificationStatus
+  identityConfidence: IdentityConfidence
   confidence: number
   lastChecked: string
+  verificationStatus: string
   note?: string
-  /** All records in this build are synthetic demonstration data. */
-  demo: true
 }
 
 export interface Investigation {
@@ -58,7 +66,6 @@ export interface Investigation {
   connectorsFailed: number
   results: DiscoveryResult[]
   summary?: string
-  demo: true
 }
 
 export interface Connector {
@@ -105,8 +112,7 @@ export interface InvestigationDraft {
 export interface DashboardStats {
   totalInvestigations: number
   profilesDiscovered: number
-  verifiedMatches: number
-  possibleMatches: number
+  foundMatches: number
   averageConfidence: number
   successRate: number
 }

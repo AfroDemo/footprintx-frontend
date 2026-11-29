@@ -1,35 +1,84 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowLeft, Download, FileBarChart, Printer } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { DemoNotice } from '@/components/common/DemoNotice'
 import { CopyButton } from '@/components/common/CopyButton'
 import { EmptyState } from '@/components/common/EmptyState'
 import { PrintableReport } from '@/components/reports/PrintableReport'
-import { useInvestigations } from '@/context/investigations-context'
-import { useToast } from '@/context/toast-context'
-import { downloadInvestigationJson } from '@/services/export'
+import { getInvestigation, exportInvestigation } from '@/services/investigationService'
 import { reportIdFor } from '@/utils/report'
+import { useToast } from '@/context/toast-context'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 
 export function ReportDetailPage() {
   const { id = '' } = useParams()
   const location = useLocation()
-  const { getInvestigation } = useInvestigations()
   const { pushToast } = useToast()
-  const investigation = getInvestigation(id)
+  const [investigation, setInvestigation] = useState<import('@/types').Investigation | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useDocumentTitle(investigation ? `Report ${reportIdFor(investigation)}` : 'Report not found')
 
-  const [generatedAt] = useState(() => new Date().toISOString())
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const data = await getInvestigation(id)
+        if (!cancelled) setInvestigation(data)
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Failed to load report')
+          setInvestigation(null)
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [id])
 
-  if (!investigation) {
+  const handleExport = async () => {
+    if (!investigation) return
+    try {
+      await exportInvestigation(investigation.id)
+      pushToast({
+        title: 'Report exported',
+        description: `${investigation.id}-report.json`,
+        variant: 'success',
+      })
+    } catch (err) {
+      pushToast({
+        title: 'Export failed',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        variant: 'error',
+      })
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-5">
+        <PageHeader
+          eyebrow="Report library"
+          title="Loading report…"
+          description="Fetching report data from the backend."
+        />
+        <div className="panel p-8 text-center">
+          <p className="text-[11px] text-slate-500">Loading report data…</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error || !investigation) {
     return (
       <div className="space-y-5">
         <PageHeader
           eyebrow="Report library"
           title="Report not found"
-          description="The requested report does not exist in this workspace."
+          description={error ?? 'The requested report does not exist in this workspace.'}
         />
         <div className="panel">
           <EmptyState
@@ -45,15 +94,6 @@ export function ReportDetailPage() {
         </div>
       </div>
     )
-  }
-
-  const handleExport = () => {
-    downloadInvestigationJson(investigation)
-    pushToast({
-      title: 'Report exported',
-      description: `${investigation.id}-report.json`,
-      variant: 'success',
-    })
   }
 
   return (
@@ -85,11 +125,7 @@ export function ReportDetailPage() {
         </div>
       </div>
 
-      <div className="no-print">
-        <DemoNotice />
-      </div>
-
-      <PrintableReport investigation={investigation} generatedAt={generatedAt} />
+      <PrintableReport investigation={investigation} generatedAt={new Date().toISOString()} />
 
       <p className="no-print text-center text-[9px] text-slate-600">
         Print uses your browser dialog. The report is formatted for A4 with application chrome

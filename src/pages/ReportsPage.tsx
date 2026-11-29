@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowUpRight,
@@ -10,17 +10,14 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
-  TriangleAlert,
 } from 'lucide-react'
 import type { InvestigationStatus } from '@/types'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { DemoNotice } from '@/components/common/DemoNotice'
 import { InvestigationStatusBadge } from '@/components/common/Badge'
 import { EmptyState } from '@/components/common/EmptyState'
 import { reportIdFor } from '@/utils/report'
-import { useInvestigations } from '@/context/investigations-context'
+import { listInvestigations, exportInvestigation } from '@/services/investigationService'
 import { useToast } from '@/context/toast-context'
-import { buildReportPayload, downloadInvestigationJson, downloadJson } from '@/services/export'
 import { getDashboardStats, getInvestigationStats } from '@/utils/stats'
 import { formatDate, formatRelativeTime, identifierTypeLabel } from '@/utils/format'
 import { cn } from '@/utils/cn'
@@ -28,7 +25,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 
 type StatusFilter = 'all' | InvestigationStatus
 
-const STATUS_OPTIONS: StatusFilter[] = ['all', 'completed', 'partial', 'failed']
+const STATUS_OPTIONS: StatusFilter[] = ['all', 'completed', 'partial', 'failed', 'running']
 const STATUS_LABELS: Record<StatusFilter, string> = {
   all: 'All',
   completed: 'Completed',
@@ -39,10 +36,30 @@ const STATUS_LABELS: Record<StatusFilter, string> = {
 
 export function ReportsPage() {
   useDocumentTitle('Reports')
-  const { investigations } = useInvestigations()
+  const [investigations, setInvestigations] = useState<import('@/types').Investigation[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const { pushToast } = useToast()
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const data = await listInvestigations()
+        if (!cancelled) setInvestigations(data)
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Failed to load reports')
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
 
   const stats = getDashboardStats(investigations)
 
@@ -75,30 +92,80 @@ export function ReportsPage() {
 
   const isFiltered = query.trim().length > 0 || status !== 'all'
 
-  const handleExportAll = () => {
-    const payload = {
-      generatedAt: new Date().toISOString(),
-      generator: 'FootprintX v0.1.0 (frontend checkpoint)',
-      classification: 'DEMO — SYNTHETIC DATA',
-      reports: investigations.map((investigation) => buildReportPayload(investigation)),
+  const handleExportOne = async (id: string) => {
+    try {
+      await exportInvestigation(id)
+      const investigation = investigations.find((entry) => entry.id === id)
+      pushToast({
+        title: 'Report exported',
+        description: `${investigation?.id ?? id}-report.json`,
+        variant: 'success',
+      })
+    } catch (err) {
+      pushToast({
+        title: 'Export failed',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        variant: 'error',
+      })
     }
-    downloadJson(`footprintx-reports-${new Date().toISOString().slice(0, 10)}.json`, payload)
-    pushToast({
-      title: 'Report bundle exported',
-      description: `${investigations.length} reports exported as JSON.`,
-      variant: 'success',
-    })
   }
 
-  const handleExportOne = (id: string) => {
-    const investigation = investigations.find((entry) => entry.id === id)
-    if (!investigation) return
-    downloadInvestigationJson(investigation)
-    pushToast({
-      title: 'Report exported',
-      description: `${investigation.id}-report.json`,
-      variant: 'success',
-    })
+  const handleExportAll = async () => {
+    try {
+      for (const investigation of investigations) {
+        await exportInvestigation(investigation.id)
+      }
+      pushToast({
+        title: 'All reports exported',
+        description: `${investigations.length} reports exported as JSON.`,
+        variant: 'success',
+      })
+    } catch (err) {
+      pushToast({
+        title: 'Export failed',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        variant: 'error',
+      })
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-5">
+        <PageHeader
+          eyebrow="Report library"
+          title="Investigation reports"
+          description="Loading reports from the backend."
+        />
+        <div className="panel p-8 text-center">
+          <p className="text-[11px] text-slate-500">Loading reports…</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-5">
+        <PageHeader
+          eyebrow="Report library"
+          title="Unable to load reports"
+          description={error}
+        />
+        <div className="panel">
+          <EmptyState
+            icon={FileBarChart}
+            title="Unable to load reports"
+            description={error}
+            action={
+              <Link to="/investigate" className="btn btn-primary btn-sm">
+                Start an investigation
+              </Link>
+            }
+          />
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -109,7 +176,12 @@ export function ReportsPage() {
         description="Review retained investigation records, export machine-readable JSON and print an A4-ready report for authorised case files."
         actions={
           <>
-            <button type="button" onClick={handleExportAll} className="btn btn-outline">
+            <button
+              type="button"
+              onClick={handleExportAll}
+              className="btn btn-outline"
+              disabled={loading}
+            >
               <Download className="h-3.5 w-3.5" aria-hidden />
               Export all
             </button>
@@ -121,13 +193,10 @@ export function ReportsPage() {
         }
       />
 
-      <DemoNotice />
-
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { label: 'Reports available', value: stats.totalInvestigations, icon: FileBarChart, tone: 'text-accent' },
-          { label: 'Verified profiles', value: stats.verifiedMatches, icon: ShieldCheck, tone: 'text-verified' },
-          { label: 'Possible matches', value: stats.possibleMatches, icon: TriangleAlert, tone: 'text-possible' },
+          { label: 'Profiles found', value: stats.foundMatches, icon: ShieldCheck, tone: 'text-emerald-300' },
           { label: 'Mean confidence', value: `${stats.averageConfidence}%`, icon: FileText, tone: 'text-slate-300' },
         ].map((item) => {
           const Icon = item.icon
@@ -256,7 +325,7 @@ export function ReportsPage() {
                             {reportStats.total}
                           </span>
                           <span className="ml-1 text-[9px] text-slate-500">
-                            · {reportStats.verified} verified
+                            · {reportStats.found} found
                           </span>
                         </td>
                         <td className="whitespace-nowrap">
@@ -310,7 +379,7 @@ export function ReportsPage() {
                       {investigation.identifier.value}
                     </p>
                     <p className="mt-1 text-[10px] text-slate-500">
-                      {reportStats.total} profiles · {reportStats.verified} verified ·{' '}
+                      {reportStats.total} profiles · {reportStats.found} found ·{' '}
                       {formatDate(investigation.createdAt)}
                     </p>
                     <div className="mt-3 flex items-center gap-2">
@@ -342,9 +411,8 @@ export function ReportsPage() {
           <span className="text-[10px] text-slate-600">
             Showing {filtered.length} of {investigations.length} reports
           </span>
-          <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.1em] text-slate-600">
-            <ShieldCheck className="h-2.5 w-2.5" aria-hidden />
-            A4 print layout · synthetic data
+          <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-slate-600">
+            Real API data
           </span>
         </div>
       </div>

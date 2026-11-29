@@ -63,8 +63,8 @@ export function AttributionPanel({ results }: { results: DiscoveryResult[] }) {
       </div>
 
       <p className="border-t border-line-soft px-5 py-3 text-[9px] leading-relaxed text-slate-600">
-        Source links are attribution references for the documented public APIs. No outbound
-        requests were made in this demonstration build.
+        Source links are attribution references for the documented public APIs queried by the
+        backend. Each result identifies its source, discovery method, and verification status.
       </p>
     </div>
   )

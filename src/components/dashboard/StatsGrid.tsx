@@ -6,10 +6,10 @@ import { formatNumber } from '@/utils/format'
 export function StatsGrid({ stats, series }: { stats: DashboardStats; series: ActivityPoint[] }) {
   const investigationSeries = series.map((point) => point.investigations)
   const profileSeries = series.map((point) => point.profiles)
-  const verifiedShare =
+  const foundShare =
     stats.profilesDiscovered === 0
       ? 0
-      : Math.round((stats.verifiedMatches / stats.profilesDiscovered) * 100)
+      : Math.round((stats.foundMatches / stats.profilesDiscovered) * 100)
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
@@ -30,22 +30,22 @@ export function StatsGrid({ stats, series }: { stats: DashboardStats; series: Ac
         spark={profileSeries}
       />
       <StatCard
-        label="Verified matches"
-        value={formatNumber(stats.verifiedMatches)}
-        hint={`${verifiedShare}% of discovered profiles`}
+        label="Profiles found"
+        value={formatNumber(stats.foundMatches)}
+        hint={`${foundShare}% of discovered profiles`}
         icon={ShieldCheck}
         accent="emerald"
       />
       <StatCard
-        label="Possible matches"
-        value={formatNumber(stats.possibleMatches)}
-        hint="Require manual verification"
+        label="Mean confidence"
+        value={`${stats.averageConfidence}%`}
+        hint="Heuristic score — not identity proof"
         icon={TriangleAlert}
         accent="amber"
         footer={
           <span className="flex items-center gap-1.5 text-[10px] text-slate-500">
             <Activity className="h-3 w-3 text-slate-600" aria-hidden />
-            Mean confidence {stats.averageConfidence}%
+            Heuristic only
           </span>
         }
       />

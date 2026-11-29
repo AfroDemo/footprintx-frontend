@@ -1,10 +1,10 @@
 import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react'
-import type { MatchStatus, PlatformKey } from '@/types'
-import { MATCH_STATUSES } from '@/types'
+import type { DiscoveryStatus, PlatformKey } from '@/types'
+import { DISCOVERY_STATUSES } from '@/types'
 import { PLATFORM_LIST, PLATFORMS } from '@/data/platforms'
 import { cn } from '@/utils/cn'
 
-export type StatusFilter = 'all' | MatchStatus
+export type StatusFilter = 'all' | DiscoveryStatus
 export type SortOption = 'confidence' | 'platform' | 'checked'
 
 interface ResultsFiltersProps {
@@ -16,16 +16,16 @@ interface ResultsFiltersProps {
   onStatusChange: (value: StatusFilter) => void
   sort: SortOption
   onSortChange: (value: SortOption) => void
-  counts: Record<'all' | MatchStatus, number>
+  counts: Record<'all' | DiscoveryStatus, number>
   onReset: () => void
   isFiltered: boolean
 }
 
 const STATUS_LABELS: Record<StatusFilter, string> = {
   all: 'All',
-  verified: 'Verified',
-  possible: 'Possible',
-  unverified: 'Unverified',
+  found: 'Found',
+  'not-found': 'Not found',
+  error: 'Error',
 }
 
 export function ResultsFilters({
@@ -95,7 +95,7 @@ export function ResultsFilters({
 
         <div className="flex flex-wrap items-center gap-1.5">
           <SlidersHorizontal className="mr-1 hidden h-3 w-3 text-slate-600 sm:block" aria-hidden />
-          {(['all', ...MATCH_STATUSES] as StatusFilter[]).map((entry) => (
+          {(['all', ...DISCOVERY_STATUSES] as StatusFilter[]).map((entry) => (
             <button
               key={entry}
               type="button"

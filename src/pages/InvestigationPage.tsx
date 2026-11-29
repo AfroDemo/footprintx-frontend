@@ -1,20 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Download,
-  FileText,
   Fingerprint,
-  Radar,
-  ShieldCheck,
-  Sparkles,
   TriangleAlert,
 } from 'lucide-react'
 import type { PlatformKey } from '@/types'
 import { PLATFORMS } from '@/data/platforms'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { DemoNotice } from '@/components/common/DemoNotice'
-import { DemoBadge, InvestigationStatusBadge, WarningNote } from '@/components/common/Badge'
+import { InvestigationStatusBadge } from '@/components/common/Badge'
 import { CopyButton } from '@/components/common/CopyButton'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ResultsSummary } from '@/components/results/ResultsSummary'
@@ -23,11 +18,9 @@ import type { SortOption, StatusFilter } from '@/components/results/ResultsFilte
 import { ResultsTable } from '@/components/results/ResultsTable'
 import { AttributionPanel } from '@/components/results/AttributionPanel'
 import { MethodologyPanel } from '@/components/results/MethodologyPanel'
-import { useInvestigations } from '@/context/investigations-context'
-import { useSettings } from '@/context/settings-context'
-import { useToast } from '@/context/toast-context'
-import { downloadInvestigationJson } from '@/services/export'
+import { getInvestigation, exportInvestigation } from '@/services/investigationService'
 import { getInvestigationStats } from '@/utils/stats'
+import { useToast } from '@/context/toast-context'
 import {
   formatDateTime,
   formatDuration,
@@ -37,10 +30,10 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 
 export function InvestigationPage() {
   const { id = '' } = useParams()
-  const { getInvestigation } = useInvestigations()
-  const { settings } = useSettings()
+  const [investigation, setInvestigation] = useState<import('@/types').Investigation | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
   const { pushToast } = useToast()
-  const investigation = getInvestigation(id)
 
   useDocumentTitle(investigation ? investigation.identifier.value : 'Investigation not found')
 
@@ -49,20 +42,39 @@ export function InvestigationPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [sort, setSort] = useState<SortOption>('confidence')
 
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const data = await getInvestigation(id)
+        if (!cancelled) setInvestigation(data)
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Failed to load investigation')
+          setInvestigation(null)
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [id])
+
   const stats = useMemo(
     () =>
       investigation
         ? getInvestigationStats(investigation)
-        : { total: 0, verified: 0, possible: 0, unverified: 0, averageConfidence: 0 },
+        : { total: 0, found: 0, notFound: 0, error: 0, averageConfidence: 0 },
     [investigation],
   )
 
   const counts = useMemo(
     () => ({
       all: stats.total,
-      verified: stats.verified,
-      possible: stats.possible,
-      unverified: stats.unverified,
+      found: stats.found,
+      'not-found': stats.notFound,
+      error: stats.error,
     }),
     [stats],
   )
@@ -72,7 +84,7 @@ export function InvestigationPage() {
     const normalized = query.trim().toLowerCase()
     const results = investigation.results.filter((result) => {
       const matchesPlatform = platform === 'all' || result.platform === platform
-      const matchesStatus = statusFilter === 'all' || result.matchStatus === statusFilter
+      const matchesStatus = statusFilter === 'all' || result.discoveryStatus === statusFilter
       const matchesQuery =
         !normalized ||
         (result.username ?? '').toLowerCase().includes(normalized) ||
@@ -93,19 +105,55 @@ export function InvestigationPage() {
     })
   }, [investigation, platform, query, sort, statusFilter])
 
-  if (!investigation) {
+  const isFiltered =
+    query.trim().length > 0 || platform !== 'all' || statusFilter !== 'all'
+
+  const handleExport = async () => {
+    if (!investigation) return
+    try {
+      await exportInvestigation(investigation.id)
+      pushToast({
+        title: 'JSON report exported',
+        description: `${investigation.id}-report.json`,
+        variant: 'success',
+      })
+    } catch (err) {
+      pushToast({
+        title: 'Export failed',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        variant: 'error',
+      })
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-5">
+        <PageHeader
+          eyebrow="Investigation"
+          title="Loading investigation…"
+          description="Fetching results from the backend."
+        />
+        <div className="panel p-8 text-center">
+          <p className="text-[11px] text-slate-500">Loading investigation data…</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error || !investigation) {
     return (
       <div className="space-y-5">
         <PageHeader
           eyebrow="Investigation"
           title="Record not found"
-          description="The requested investigation does not exist in this workspace."
+          description={error ?? 'The requested investigation does not exist in this workspace.'}
         />
         <div className="panel">
           <EmptyState
             icon={Fingerprint}
             title={`No investigation matches “${id}”`}
-            description="It may have been removed, or the link may be incorrect. Demonstration data is stored in this browser only."
+            description="It may have been removed, or the link may be incorrect."
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Link to="/investigations" className="btn btn-outline btn-sm">
@@ -120,18 +168,6 @@ export function InvestigationPage() {
         </div>
       </div>
     )
-  }
-
-  const isFiltered = query.trim().length > 0 || platform !== 'all' || statusFilter !== 'all'
-  const showSynthetic = settings.showSyntheticBadges
-
-  const handleExport = () => {
-    downloadInvestigationJson(investigation)
-    pushToast({
-      title: 'JSON report exported',
-      description: `${investigation.id}-report.json`,
-      variant: 'success',
-    })
   }
 
   return (
@@ -151,7 +187,6 @@ export function InvestigationPage() {
               {investigation.id}
             </span>
             <InvestigationStatusBadge status={investigation.status} />
-            <DemoBadge />
             <CopyButton
               value={investigation.id}
               label="Copy investigation ID"
@@ -176,22 +211,18 @@ export function InvestigationPage() {
             <Download className="h-3.5 w-3.5" aria-hidden />
             Export JSON
           </button>
-          <Link to={`/reports/${investigation.id}`} className="btn btn-primary btn-sm">
-            <FileText className="h-3.5 w-3.5" aria-hidden />
-            Open report
-          </Link>
         </div>
       </div>
 
-      <div className="panel grid grid-cols-2 divide-line-soft/60 sm:grid-cols-3 sm:divide-x lg:grid-cols-6">
+      <div className="panel grid grid-cols-2 divide-line-soft/60 sm:grid-cols-3 lg:grid-cols-6">
         {[
           { label: 'Started', value: formatDateTime(investigation.createdAt) },
-          { label: 'Duration', value: formatDuration(investigation.durationMs) },
+          { label: 'Duration', value: formatDuration(investigation.durationMs ?? 0) },
           { label: 'Operator', value: investigation.operator },
           {
             label: 'Connectors',
             value: `${investigation.connectorsQueried} queried${
-              investigation.connectorsFailed > 0 ? ` · ${investigation.connectorsFailed} failed` : ''
+              investigation.connectorsFailed > 0 ? ` · ${investigation.connectorsFailed} errored` : ''
             }`,
           },
           { label: 'Identifier type', value: identifierTypeLabel(investigation.identifier.type) },
@@ -221,41 +252,25 @@ export function InvestigationPage() {
                 </p>
                 <p className="mt-2 font-mono text-[9px] text-slate-600">
                   {investigation.connectorsFailed} of {investigation.connectorsQueried} connectors
-                  failed · {formatDuration(investigation.durationMs)}
+                  errored · {formatDuration(investigation.durationMs ?? 0)}
                 </p>
               </div>
             </div>
-            <Link to="/investigate" className="btn btn-outline btn-sm shrink-0">
-              <Radar className="h-3.5 w-3.5" aria-hidden />
-              Run again
-            </Link>
           </div>
         </div>
       ) : (
         <>
           {investigation.status === 'partial' ? (
-            <WarningNote>
-              Partial results — {investigation.connectorsFailed} of {investigation.connectorsQueried}{' '}
-              connectors did not complete. Profiles below reflect successful responses only; review
-              coverage before drawing conclusions.
-            </WarningNote>
-          ) : null}
-
-          <DemoNotice />
-          <ResultsSummary investigation={investigation} />
-
-          <div className="panel flex items-start gap-3 p-4">
-            <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md border border-accent/20 bg-accent/10 text-accent">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden />
-            </span>
-            <div>
-              <p className="label-xs">Analyst summary</p>
-              <p className="mt-1 text-[12px] leading-relaxed text-slate-300">
-                {investigation.summary ??
-                  'No summary is available for this investigation. Review the individual records below.'}
+            <div className="panel border-amber-400/25 bg-amber-400/[0.045] p-4">
+              <p className="text-[11px] leading-relaxed text-amber-200/90">
+                Partial results — {investigation.connectorsFailed} of{' '}
+                {investigation.connectorsQueried} connectors errored. Profiles below reflect
+                successful responses only; review coverage before drawing conclusions.
               </p>
             </div>
-          </div>
+          ) : null}
+
+          <ResultsSummary investigation={investigation} />
 
           <div className="panel overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-4 py-4 sm:px-5">
@@ -266,10 +281,6 @@ export function InvestigationPage() {
                   {sort === 'confidence' ? 'confidence' : sort === 'platform' ? 'platform' : 'last checked'}
                 </p>
               </div>
-              <span className="flex items-center gap-1.5 rounded-md border border-line bg-ink-900/50 px-2 py-1 text-[9px] text-slate-500">
-                <ShieldCheck className="h-3 w-3 text-accent/70" aria-hidden />
-                Public sources only
-              </span>
             </div>
 
             <ResultsFilters
@@ -290,44 +301,12 @@ export function InvestigationPage() {
               isFiltered={isFiltered}
             />
 
-            {filtered.length === 0 ? (
-              <EmptyState
-                title={stats.total === 0 ? 'No public profiles discovered' : 'No records match these filters'}
-                description={
-                  stats.total === 0
-                    ? 'The connectors returned no public profiles for this identifier. Try a different identifier type or verify the input.'
-                    : 'Adjust the platform, match status or search term to review the remaining records.'
-                }
-                action={
-                  isFiltered ? (
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      onClick={() => {
-                        setQuery('')
-                        setPlatform('all')
-                        setStatusFilter('all')
-                      }}
-                    >
-                      Clear filters
-                    </button>
-                  ) : (
-                    <Link to="/investigate" className="btn btn-primary btn-sm">
-                      Run a new investigation
-                    </Link>
-                  )
-                }
-              />
-            ) : (
-              <ResultsTable results={filtered} showSynthetic={showSynthetic} />
-            )}
+            <ResultsTable results={filtered} />
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-soft px-5 py-2.5">
               <span className="text-[9px] text-slate-600">
-                Matching usernames do not establish a common identity.
-              </span>
-              <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-slate-600">
-                Synthetic records
+                Source verification confirms profile existence — it does not prove that multiple
+                profiles belong to the same individual.
               </span>
             </div>
           </div>

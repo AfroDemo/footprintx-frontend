@@ -5,8 +5,9 @@ import { cn } from '@/utils/cn'
 
 const TONES = {
   cyan: 'border-accent/20 bg-accent/10 text-accent',
-  emerald: 'border-verified/20 bg-verified/10 text-verified',
-  amber: 'border-possible/20 bg-possible/10 text-possible',
+  emerald: 'border-verified/20 bg-verified/10 text-emerald-300',
+  amber: 'border-possible/20 bg-possible/10 text-amber-300',
+  rose: 'border-danger/20 bg-danger/10 text-danger',
   slate: 'border-line bg-ink-750 text-slate-400',
 } as const
 
@@ -15,13 +16,14 @@ export function ResultsSummary({ investigation }: { investigation: Investigation
 
   const items = [
     { label: 'Profiles discovered', value: stats.total, icon: Fingerprint, tone: 'cyan' as const },
-    { label: 'Verified', value: stats.verified, icon: ShieldCheck, tone: 'emerald' as const },
-    { label: 'Possible matches', value: stats.possible, icon: TriangleAlert, tone: 'amber' as const },
+    { label: 'Found', value: stats.found, icon: ShieldCheck, tone: 'emerald' as const },
+    { label: 'Not found', value: stats.notFound, icon: TriangleAlert, tone: 'amber' as const },
+    { label: 'Errors', value: stats.error, icon: TriangleAlert, tone: 'rose' as const },
     { label: 'Mean confidence', value: `${stats.averageConfidence}%`, icon: Gauge, tone: 'slate' as const },
   ]
 
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
       {items.map((item) => {
         const Icon = item.icon
         return (

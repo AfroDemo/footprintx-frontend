@@ -3,13 +3,16 @@ import type { DiscoveryResult } from '@/types'
 import { PLATFORMS } from '@/data/platforms'
 import { BrandIcon } from '@/components/common/BrandIcon'
 import { ConfidenceBar } from '@/components/common/ConfidenceBar'
-import { MatchStatusBadge, SyntheticTag } from '@/components/common/Badge'
+import {
+  DiscoveryStatusBadge,
+  IdentityConfidenceBadge,
+  SourceVerificationBadge,
+} from '@/components/common/Badge'
 import { formatDateTime, formatRelativeTime } from '@/utils/format'
 import { cn } from '@/utils/cn'
 
 interface ResultsTableProps {
   results: DiscoveryResult[]
-  showSynthetic: boolean
 }
 
 function SourceLink({ result }: { result: DiscoveryResult }) {
@@ -27,7 +30,7 @@ function SourceLink({ result }: { result: DiscoveryResult }) {
   )
 }
 
-export function ResultsTable({ results, showSynthetic }: ResultsTableProps) {
+export function ResultsTable({ results }: ResultsTableProps) {
   return (
     <>
       <div className="hidden overflow-x-auto md:block">
@@ -36,7 +39,9 @@ export function ResultsTable({ results, showSynthetic }: ResultsTableProps) {
             <tr>
               <th scope="col">Platform</th>
               <th scope="col">Profile</th>
-              <th scope="col">Match</th>
+              <th scope="col">Discovery</th>
+              <th scope="col">Source verified</th>
+              <th scope="col">Identity confidence</th>
               <th scope="col">Confidence</th>
               <th scope="col">Discovery source</th>
               <th scope="col">Last checked</th>
@@ -74,7 +79,6 @@ export function ResultsTable({ results, showSynthetic }: ResultsTableProps) {
                       ) : (
                         <span className="font-mono text-[11px] text-slate-500">No handle retained</span>
                       )}
-                      {showSynthetic ? <SyntheticTag className="hidden xl:inline-flex" /> : null}
                     </div>
                     {result.note ? (
                       <p className="mt-0.5 truncate text-[9px] leading-relaxed text-slate-600" title={result.note}>
@@ -83,7 +87,13 @@ export function ResultsTable({ results, showSynthetic }: ResultsTableProps) {
                     ) : null}
                   </td>
                   <td>
-                    <MatchStatusBadge status={result.matchStatus} />
+                    <DiscoveryStatusBadge status={result.discoveryStatus} />
+                  </td>
+                  <td className="whitespace-nowrap">
+                    <SourceVerificationBadge status={result.sourceVerificationStatus} />
+                  </td>
+                  <td className="whitespace-nowrap">
+                    <IdentityConfidenceBadge confidence={result.identityConfidence} />
                   </td>
                   <td>
                     <ConfidenceBar score={result.confidence} />
@@ -130,7 +140,7 @@ export function ResultsTable({ results, showSynthetic }: ResultsTableProps) {
                   <p className="text-[11px] font-medium text-slate-200">{platform.name}</p>
                   <p className="text-[9px] text-slate-600">{platform.kind}</p>
                 </div>
-                <MatchStatusBadge status={result.matchStatus} />
+                <DiscoveryStatusBadge status={result.discoveryStatus} />
               </div>
 
               <div className="mt-3 rounded-lg border border-line-soft bg-ink-900/40 p-3">
@@ -153,12 +163,24 @@ export function ResultsTable({ results, showSynthetic }: ResultsTableProps) {
                 </div>
 
                 {result.note ? (
-                  <p className="mt-1.5 text-[10px] leading-relaxed text-slate-500">{result.note}</p>
+                  <p className="mt-1.5 text-[10px] leading-relaxed text-slate-600">{result.note}</p>
                 ) : null}
 
                 <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line-soft/70 pt-3">
                   <div>
-                    <p className="label-xs">Confidence</p>
+                    <p className="label-xs">Discovery</p>
+                    <DiscoveryStatusBadge status={result.discoveryStatus} className="mt-1.5" />
+                  </div>
+                  <div>
+                    <p className="label-xs">Source verified</p>
+                    <SourceVerificationBadge status={result.sourceVerificationStatus} className="mt-1.5" />
+                  </div>
+                  <div>
+                    <p className="label-xs">Identity confidence</p>
+                    <IdentityConfidenceBadge confidence={result.identityConfidence} className="mt-1.5" />
+                  </div>
+                  <div>
+                    <p className="label-xs">Confidence score</p>
                     <ConfidenceBar score={result.confidence} className="mt-1.5" />
                   </div>
                   <div>
@@ -176,18 +198,18 @@ export function ResultsTable({ results, showSynthetic }: ResultsTableProps) {
                       {formatRelativeTime(result.lastChecked)}
                     </p>
                   </div>
-                  {showSynthetic ? (
-                    <div>
-                      <p className="label-xs">Record</p>
-                      <SyntheticTag className="mt-1" />
-                    </div>
-                  ) : null}
                 </div>
               </div>
             </article>
           )
         })}
       </div>
+
+      {results.length === 0 && (
+        <div className="p-8 text-center">
+          <p className="text-[11px] text-slate-500">No profiles were discovered for this identifier.</p>
+        </div>
+      )}
     </>
   )
 }

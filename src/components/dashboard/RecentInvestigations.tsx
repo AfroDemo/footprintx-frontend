@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, AtSign, Fingerprint, Mail, Phone } from 'lucide-react'
-import type { IdentifierType } from '@/types'
-import { useInvestigations } from '@/context/investigations-context'
+import type { IdentifierType, Investigation } from '@/types'
 import { InvestigationStatusBadge } from '@/components/common/Badge'
 import { EmptyState } from '@/components/common/EmptyState'
 import { formatRelativeTime, identifierTypeLabel } from '@/utils/format'
@@ -13,8 +12,11 @@ const TYPE_ICONS: Record<IdentifierType, typeof AtSign> = {
   phone: Phone,
 }
 
-export function RecentInvestigations() {
-  const { investigations } = useInvestigations()
+interface RecentInvestigationsProps {
+  investigations: Investigation[]
+}
+
+export function RecentInvestigations({ investigations }: RecentInvestigationsProps) {
   const recent = investigations.slice(0, 5)
 
   return (

@@ -1,9 +1,13 @@
 import { useMemo } from 'react'
-import { ExternalLink, ShieldCheck } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import type { Investigation, PlatformKey } from '@/types'
 import { PLATFORMS } from '@/data/platforms'
 import { BrandIcon } from '@/components/common/BrandIcon'
-import { MatchStatusBadge } from '@/components/common/Badge'
+import {
+  DiscoveryStatusBadge,
+  IdentityConfidenceBadge,
+  SourceVerificationBadge,
+} from '@/components/common/Badge'
 import { LogoMark } from '@/components/layout/Logo'
 import { DEMO_DISCLAIMER } from '@/services/export'
 import { getInvestigationStats } from '@/utils/stats'
@@ -33,27 +37,6 @@ export function PrintableReport({
     return [...map.values()]
   }, [investigation.results])
 
-  const metadata = [
-    { label: 'Investigation ID', value: investigation.id },
-    { label: 'Report ID', value: reportIdFor(investigation) },
-    { label: 'Identifier', value: investigation.identifier.value },
-    { label: 'Identifier type', value: identifierTypeLabel(investigation.identifier.type) },
-    { label: 'Status', value: investigation.status },
-    { label: 'Depth', value: investigation.depth },
-    { label: 'Started', value: formatDateTime(investigation.createdAt) },
-    {
-      label: 'Completed',
-      value: investigation.completedAt ? formatDateTime(investigation.completedAt) : 'Not completed',
-    },
-    { label: 'Duration', value: formatDuration(investigation.durationMs) },
-    { label: 'Operator', value: investigation.operator },
-    {
-      label: 'Connectors',
-      value: `${investigation.connectorsQueried} queried · ${investigation.connectorsFailed} failed`,
-    },
-    { label: 'Generated', value: formatDateTime(generatedAt) },
-  ]
-
   return (
     <article className="print-sheet panel overflow-hidden">
       <header className="border-b border-line px-6 py-6 sm:px-8">
@@ -73,14 +56,9 @@ export function PrintableReport({
             </div>
           </div>
           <div className="text-left sm:text-right">
-            <span className="print-badge inline-flex items-center gap-1.5 rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-amber-300">
-              <ShieldCheck className="h-3 w-3" aria-hidden />
-              Demo · synthetic data
-            </span>
             <p className="mt-2 text-[9px] text-slate-500">
-              Classification: demonstration only
+              Generated {formatDateTime(generatedAt)}
             </p>
-            <p className="mt-0.5 text-[9px] text-slate-500">Generated {formatDateTime(generatedAt)}</p>
           </div>
         </div>
       </header>
@@ -89,7 +67,28 @@ export function PrintableReport({
         <section>
           <h2 className="label-xs">Investigation metadata</h2>
           <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-4">
-            {metadata.map((item) => (
+            {[
+              { label: 'Investigation ID', value: investigation.id },
+              { label: 'Report ID', value: reportIdFor(investigation) },
+              { label: 'Identifier', value: investigation.identifier.value },
+              { label: 'Identifier type', value: identifierTypeLabel(investigation.identifier.type) },
+              { label: 'Status', value: investigation.status },
+              { label: 'Depth', value: investigation.depth },
+              { label: 'Started', value: formatDateTime(investigation.createdAt) },
+              {
+                label: 'Completed',
+                value: investigation.completedAt
+                  ? formatDateTime(investigation.completedAt)
+                  : 'Not completed',
+              },
+              { label: 'Duration', value: formatDuration(investigation.durationMs ?? 0) },
+              { label: 'Operator', value: investigation.operator },
+              {
+                label: 'Connectors',
+                value: `${investigation.connectorsQueried} queried · ${investigation.connectorsFailed} errored`,
+              },
+              { label: 'Generated', value: formatDateTime(generatedAt) },
+            ].map((item) => (
               <div key={item.label}>
                 <dt className="text-[9px] uppercase tracking-[0.1em] text-slate-600">{item.label}</dt>
                 <dd className="mt-0.5 break-all font-mono text-[10px] capitalize text-slate-300">
@@ -110,13 +109,15 @@ export function PrintableReport({
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
               { label: 'Profiles discovered', value: stats.total },
-              { label: 'Verified', value: stats.verified },
-              { label: 'Possible matches', value: stats.possible },
+              { label: 'Found', value: stats.found },
+              { label: 'Not found', value: stats.notFound },
               { label: 'Mean confidence', value: `${stats.averageConfidence}%` },
             ].map((item) => (
               <div key={item.label} className="rounded-lg border border-line bg-ink-900/40 px-3 py-2.5">
                 <p className="text-[8px] uppercase tracking-[0.1em] text-slate-600">{item.label}</p>
-                <p className="mt-1 text-base font-semibold tabular-nums text-slate-100">{item.value}</p>
+                <p className="mt-1 text-base font-semibold tabular-nums text-slate-100">
+                  {item.value}
+                </p>
               </div>
             ))}
           </div>
@@ -141,7 +142,9 @@ export function PrintableReport({
                   <tr>
                     <th scope="col">Platform</th>
                     <th scope="col">Profile</th>
-                    <th scope="col">Match</th>
+                    <th scope="col">Discovery</th>
+                    <th scope="col">Source verified</th>
+                    <th scope="col">Identity confidence</th>
                     <th scope="col">Confidence</th>
                     <th scope="col">Source</th>
                     <th scope="col">Checked</th>
@@ -174,7 +177,13 @@ export function PrintableReport({
                         ) : null}
                       </td>
                       <td>
-                        <MatchStatusBadge status={result.matchStatus} />
+                        <DiscoveryStatusBadge status={result.discoveryStatus} />
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <SourceVerificationBadge status={result.sourceVerificationStatus} />
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <IdentityConfidenceBadge confidence={result.identityConfidence} />
                       </td>
                       <td className="whitespace-nowrap font-mono text-[10px] text-slate-300">
                         {result.confidence}%
@@ -206,8 +215,7 @@ export function PrintableReport({
             <h2 className="label-xs">Methodology</h2>
             <ul className="mt-2.5 space-y-2 text-[10px] leading-relaxed text-slate-400">
               <li>
-                The identifier was normalised and checked against the workspace authorisation
-                policy before collection.
+                The identifier was normalised and validated before collection.
               </li>
               <li>
                 Enabled connectors queried documented, publicly accessible endpoints only. No
@@ -219,7 +227,7 @@ export function PrintableReport({
               </li>
               <li>
                 Confidence is a heuristic indicator. It is not proof that two accounts share an
-                owner.
+                owner. Source verification confirms profile existence only.
               </li>
             </ul>
           </div>
@@ -244,8 +252,9 @@ export function PrintableReport({
               </ul>
             )}
             <p className="mt-3 text-[9px] leading-relaxed text-slate-600">
-              Source links are references to the documented public APIs modelled by this build. No
-              external requests were made.
+              Source links are attribution references for the documented public APIs queried by
+              the backend. Each result identifies its source, discovery method, and verification
+              status.
             </p>
           </div>
         </section>
@@ -265,7 +274,7 @@ export function PrintableReport({
 
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-6 py-3.5 sm:px-8">
         <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-slate-600">
-          FootprintX v0.1.0 · {reportIdFor(investigation)} · synthetic demonstration
+          FootprintX v0.1.0 · {reportIdFor(investigation)} · Real API data
         </span>
         <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-slate-600">
           Page 1 of 1

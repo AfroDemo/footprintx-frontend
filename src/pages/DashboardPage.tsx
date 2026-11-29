@@ -1,30 +1,62 @@
 import { Link } from 'react-router-dom'
 import { FileBarChart, Radar } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { DemoNotice } from '@/components/common/DemoNotice'
 import { StatsGrid } from '@/components/dashboard/StatsGrid'
 import { ActivityChart } from '@/components/dashboard/ActivityChart'
 import { QuickInvestigation } from '@/components/dashboard/QuickInvestigation'
 import { RecentInvestigations } from '@/components/dashboard/RecentInvestigations'
 import { ConnectorHealth } from '@/components/dashboard/ConnectorHealth'
-import { useInvestigations } from '@/context/investigations-context'
-import { useMemo } from 'react'
+import { listInvestigations } from '@/services/investigationService'
 import { getDashboardStats } from '@/utils/stats'
 import { buildActivitySeries } from '@/utils/activity'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useEffect, useState } from 'react'
 
 export function DashboardPage() {
   useDocumentTitle('Dashboard')
-  const { investigations } = useInvestigations()
+  const [investigations, setInvestigations] = useState<import('@/types').Investigation[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const data = await listInvestigations()
+        if (!cancelled) setInvestigations(data)
+      } catch {
+        if (!cancelled) setInvestigations([])
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
+
+  if (loading) {
+    return (
+      <div className="space-y-5">
+        <PageHeader
+          eyebrow="Operations overview"
+          title="Digital footprint intelligence"
+          description="Loading dashboard data from the backend."
+        />
+        <div className="panel p-8 text-center">
+          <p className="text-[11px] text-slate-500">Loading dashboard data…</p>
+        </div>
+      </div>
+    )
+  }
+
   const stats = getDashboardStats(investigations)
-  const series = useMemo(() => buildActivitySeries(investigations), [investigations])
+  const series = buildActivitySeries(investigations)
 
   return (
     <div className="space-y-5">
       <PageHeader
         eyebrow="Operations overview"
         title="Digital footprint intelligence"
-        description="Aggregate permitted public signals into a single, auditable investigation record — with clear separation between verified profiles and unconfirmed matches."
+        description="Aggregate permitted public signals into a single, auditable investigation record — with clear separation between discovered profiles and unverified matches."
         actions={
           <>
             <Link to="/reports" className="btn btn-outline">
@@ -39,8 +71,6 @@ export function DashboardPage() {
         }
       />
 
-      <DemoNotice />
-
       <StatsGrid stats={stats} series={series} />
 
       <div className="grid gap-4 xl:grid-cols-3">
@@ -50,7 +80,7 @@ export function DashboardPage() {
 
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="xl:col-span-2">
-          <RecentInvestigations />
+          <RecentInvestigations investigations={investigations} />
         </div>
         <ConnectorHealth />
       </div>

@@ -1,32 +1,60 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Settings2 } from 'lucide-react'
-import { CONNECTORS } from '@/data/connectors'
-import { useSettings } from '@/context/settings-context'
+import { listConnectors } from '@/services/investigationService'
 import { BrandIcon } from '@/components/common/BrandIcon'
 import { cn } from '@/utils/cn'
-import type { ConnectorStatus } from '@/types'
+import { useEffect, useState } from 'react'
 
-const STATUS_STYLES: Record<ConnectorStatus | 'disabled', { dot: string; label: string; text: string }> = {
+interface ConnectorRow {
+  id: string
+  name: string
+  platform: string
+  category: string
+  description: string
+  status: string
+  enabled: boolean
+  latencyMs: number | null
+  rateLimit: string | null
+  auth: string
+  docsUrl: string | null
+}
+
+const STATUS_STYLES: Record<string, { dot: string; label: string; text: string }> = {
   operational: { dot: 'bg-verified', label: 'Online', text: 'text-emerald-300/90' },
   degraded: { dot: 'bg-possible', label: 'Degraded', text: 'text-amber-300/90' },
   offline: { dot: 'bg-danger', label: 'Offline', text: 'text-rose-300/90' },
-  disabled: { dot: 'bg-slate-600', label: 'Disabled', text: 'text-slate-500' },
 }
 
 export function ConnectorHealth() {
-  const { settings } = useSettings()
+  const [connectors, setConnectors] = useState<ConnectorRow[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const connectors = CONNECTORS.map((connector) => ({
-    ...connector,
-    enabled: settings.connectorOverrides[connector.id] ?? connector.enabled,
-  }))
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const data = await listConnectors()
+        if (!cancelled) setConnectors(data)
+      } catch {
+        if (!cancelled) setConnectors([])
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
 
-  const online = connectors.filter(
-    (connector) => connector.enabled && connector.status === 'operational',
-  ).length
-  const degraded = connectors.filter(
-    (connector) => connector.enabled && connector.status === 'degraded',
-  ).length
+  if (loading) {
+    return (
+      <div className="panel p-8 text-center">
+        <p className="text-[11px] text-slate-500">Loading connector status…</p>
+      </div>
+    )
+  }
+
+  const online = connectors.filter((c) => c.status === 'operational').length
+  const degraded = connectors.filter((c) => c.status === 'degraded').length
 
   return (
     <div className="panel flex flex-col overflow-hidden">
@@ -34,7 +62,7 @@ export function ConnectorHealth() {
         <div>
           <h2 className="text-[13px] font-semibold text-slate-100">Source coverage</h2>
           <p className="mt-1 text-[11px] text-slate-500">
-            {online} online{degraded > 0 ? ` · ${degraded} degraded` : ''} · read-only public endpoints
+            {online} online{degraded > 0 ? ` · ${degraded} degraded` : ''} · {connectors.length} public endpoints
           </p>
         </div>
         <Link
@@ -49,16 +77,15 @@ export function ConnectorHealth() {
 
       <div className="flex-1 divide-y divide-line-soft/60">
         {connectors.map((connector) => {
-          const state = connector.enabled ? connector.status : 'disabled'
-          const styles = STATUS_STYLES[state]
+          const styles = STATUS_STYLES[connector.status] || STATUS_STYLES.offline
           return (
             <div key={connector.id} className="flex items-center gap-3 px-5 py-[9px]">
-              <BrandIcon platform={connector.platform} size="sm" />
+              <BrandIcon platform={connector.platform as any} size="sm" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[11px] font-medium text-slate-300">{connector.name}</p>
               </div>
               <span className="hidden font-mono text-[9px] tabular-nums text-slate-600 sm:block">
-                {connector.enabled ? `${connector.latencyMs} ms` : '—'}
+                {connector.latencyMs ? `${connector.latencyMs} ms` : '—'}
               </span>
               <span className="flex w-[74px] items-center justify-end gap-1.5">
                 <span className={cn('h-1.5 w-1.5 rounded-full', styles.dot)} aria-hidden />

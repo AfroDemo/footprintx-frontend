@@ -13,19 +13,13 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react'
-import type { IdentifierType, Investigation, InvestigationDepth, MatchStatus } from '@/types'
-import { CONNECTORS } from '@/data/connectors'
-import { useInvestigations } from '@/context/investigations-context'
+import type { IdentifierType, InvestigationDepth } from '@/types'
 import { useSettings } from '@/context/settings-context'
 import { useToast } from '@/context/toast-context'
-import { runMockInvestigation } from '@/services/mockInvestigation'
-import type { InvestigationProgress } from '@/services/mockInvestigation'
-import { validateIdentifier, buildIdentifier } from '@/utils/validation'
-import { nextInvestigationId } from '@/utils/id'
-import { pluralize } from '@/utils/format'
+import { createInvestigation } from '@/services/investigationService'
+import { validateIdentifier } from '@/utils/validation'
 import { cn } from '@/utils/cn'
 import { DemoBadge } from '@/components/common/Badge'
-import { InvestigationProgressPanel } from './InvestigationProgressPanel'
 
 const TYPE_OPTIONS: Array<{
   type: IdentifierType
@@ -81,31 +75,11 @@ const DEPTH_OPTIONS: Array<{
   },
 ]
 
-interface InvestigationFormProps {
+export function InvestigationForm({ initialType, initialValue, onComplete }: {
   initialType?: IdentifierType
   initialValue?: string
-  onComplete: (investigation: Investigation) => void
-}
-
-function buildSummary(results: Investigation['results']): string {
-  if (results.length === 0) {
-    return 'No public profiles were resolved for this identifier. Consider a different identifier type or verify the input.'
-  }
-  const count = (status: MatchStatus) => results.filter((result) => result.matchStatus === status).length
-  const verified = count('verified')
-  const possible = count('possible')
-  const unverified = count('unverified')
-
-  const parts: string[] = []
-  if (verified > 0) parts.push(`${verified} verified public ${pluralize(verified, 'profile')}`)
-  if (possible > 0) parts.push(`${possible} possible ${pluralize(possible, 'match', 'matches')}`)
-  if (unverified > 0) parts.push(`${unverified} unverified ${pluralize(unverified, 'record')}`)
-
-  return `${parts.join(', ')}. Identity correlation across platforms remains unconfirmed and requires manual review.`
-}
-
-export function InvestigationForm({ initialType, initialValue, onComplete }: InvestigationFormProps) {
-  const { investigations } = useInvestigations()
+  onComplete: (investigation: import('@/types').Investigation) => void
+}) {
   const { settings } = useSettings()
   const { pushToast } = useToast()
 
@@ -117,23 +91,23 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: Inv
   const [attempted, setAttempted] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
   const [runError, setRunError] = useState<string | null>(null)
-  const [progress, setProgress] = useState<InvestigationProgress | null>(null)
+  const [loading, setLoading] = useState(false)
 
   const inputRef = useRef<HTMLInputElement>(null)
-  const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    return () => abortRef.current?.abort()
-  }, [])
+    if (initialType) setType(initialType)
+    if (initialValue !== undefined) {
+      setValue(initialValue)
+      setTouched(false)
+      setAttempted(false)
+    }
+  }, [initialType, initialValue])
 
   const validation = useMemo(() => validateIdentifier(type, value), [type, value])
   const activeType = TYPE_OPTIONS.find((option) => option.type === type) ?? TYPE_OPTIONS[0]
   const ActiveIcon = activeType.icon
   const showError = (touched || attempted) && !validation.valid
-
-  const enabledConnectorCount = CONNECTORS.filter(
-    (connector) => settings.connectorOverrides[connector.id] ?? connector.enabled,
-  ).length
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -151,89 +125,36 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: Inv
 
     setAuthError(null)
     setRunError(null)
-
-    const controller = new AbortController()
-    abortRef.current = controller
-    const startedAt = new Date()
-    const investigationId = nextInvestigationId(investigations)
-
-    setProgress({
-      stageIndex: 0,
-      totalStages: 4,
-      label: 'Validating identifier',
-      detail: 'Normalising input and checking authorisation policy.',
-      progress: 0,
-    })
+    setLoading(true)
 
     try {
-      const result = await runMockInvestigation({
-        investigationId,
+      const investigation = await createInvestigation({
         type,
         value: value.trim(),
-        normalized: validation.normalized,
         depth,
-        operator: 'A. Mercer',
-        connectorsQueried: enabledConnectorCount,
-        signal: controller.signal,
-        onProgress: (next) => setProgress(next),
       })
-
-      const investigation: Investigation = {
-        id: investigationId,
-        identifier: buildIdentifier(type, value),
-        status: result.results.length > 0 ? 'completed' : 'failed',
-        createdAt: startedAt.toISOString(),
-        completedAt: result.completedAt,
-        durationMs: result.durationMs,
-        depth,
-        operator: 'A. Mercer',
-        connectorsQueried: enabledConnectorCount,
-        connectorsFailed: 0,
-        results: result.results,
-        summary: buildSummary(result.results),
-        demo: true,
-      }
 
       pushToast({
         title: 'Investigation complete',
-        description: `${investigation.results.length} profiles normalised · ${investigation.id}`,
+        description: `${investigation.results.length} profiles returned · ${investigation.id}`,
         variant: 'success',
       })
       onComplete(investigation)
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        return
-      }
-      setProgress(null)
-      setRunError('The investigation could not be completed. No data was retained. Please try again.')
+      setLoading(false)
+      setRunError(
+        error instanceof Error
+          ? error.message
+          : 'The investigation could not be completed. No data was retained.',
+      )
       pushToast({
         title: 'Investigation failed',
-        description: 'The simulated run was interrupted. No data was retained.',
+        description: 'The investigation could not be completed. No data was retained.',
         variant: 'error',
       })
     } finally {
-      abortRef.current = null
+      setLoading(false)
     }
-  }
-
-  const handleCancel = () => {
-    abortRef.current?.abort()
-    setProgress(null)
-    pushToast({
-      title: 'Investigation cancelled',
-      description: 'The simulated run was stopped. No data was retained.',
-      variant: 'info',
-    })
-  }
-
-  if (progress) {
-    return (
-      <InvestigationProgressPanel
-        identifier={validation.normalized || value}
-        progress={progress}
-        onCancel={handleCancel}
-      />
-    )
   }
 
   return (
@@ -245,7 +166,7 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: Inv
             Select an identifier type and provide a publicly visible identifier.
           </p>
         </div>
-        <DemoBadge label="Synthetic results" />
+        <DemoBadge />
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6 p-5 sm:p-6" noValidate>
@@ -319,6 +240,7 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: Inv
               autoComplete="off"
               spellCheck={false}
               inputMode={type === 'phone' ? 'tel' : type === 'email' ? 'email' : 'text'}
+              disabled={loading}
             />
           </div>
           {showError ? (
@@ -350,6 +272,7 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: Inv
                   setAttempted(false)
                 }}
                 className="chip font-mono text-[10px]"
+                disabled={loading}
               >
                 {example}
               </button>
@@ -360,7 +283,7 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: Inv
         <fieldset>
           <div className="flex items-center justify-between gap-3">
             <legend className="label-xs">Investigation depth</legend>
-            <span className="text-[9px] text-slate-600">Demo execution</span>
+            <span className="text-[9px] text-slate-600">Number of sources queried</span>
           </div>
           <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
             {DEPTH_OPTIONS.map((option) => {
@@ -378,6 +301,7 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: Inv
                       ? 'border-accent/40 bg-accent/[0.06]'
                       : 'border-line bg-ink-900/40 hover:border-ink-600',
                   )}
+                  disabled={loading}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5">
@@ -419,6 +343,7 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: Inv
               className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-line bg-ink-900 accent-cyan-400"
               aria-describedby="authorisation-description"
               aria-invalid={authError ? 'true' : undefined}
+              disabled={loading}
             />
             <span className="min-w-0">
               <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
@@ -445,19 +370,27 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: Inv
         <div className="flex flex-col-reverse gap-3 border-t border-line-soft pt-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="flex max-w-xs items-start gap-1.5 text-[9px] leading-relaxed text-slate-600">
             <Lock className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
-            Queries are simulated, logged against the workspace and retained according to your
-            data policy.
+            Queries are logged against the workspace and retained according to your data policy.
           </p>
-          <button type="submit" className="btn btn-primary btn-lg shrink-0">
-            <Radar className="h-4 w-4" aria-hidden />
-            Start investigation
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          <button type="submit" className="btn btn-primary btn-lg shrink-0" disabled={loading}>
+            {loading ? (
+              <>
+                <Radar className="h-4 w-4 animate-spin" aria-hidden />
+                Running…
+              </>
+            ) : (
+              <>
+                <Radar className="h-4 w-4" aria-hidden />
+                Start investigation
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </>
+            )}
           </button>
         </div>
 
         <p className="flex items-center justify-center gap-1.5 text-center text-[9px] text-slate-600">
           <Sparkles className="h-2.5 w-2.5" aria-hidden />
-          This checkpoint runs a simulated collection — no external requests are made.
+          Real API calls to the FastAPI backend — no simulated data.
         </p>
       </form>
     </div>

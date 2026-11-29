@@ -1,14 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Fingerprint, Radar, RotateCcw, Search } from 'lucide-react'
+import { ArrowUpRight, Fingerprint, Radar, RotateCcw, Search, ShieldCheck } from 'lucide-react'
 import type { InvestigationStatus } from '@/types'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { DemoNotice } from '@/components/common/DemoNotice'
 import { InvestigationStatusBadge } from '@/components/common/Badge'
 import { ConfidenceBar } from '@/components/common/ConfidenceBar'
 import { EmptyState } from '@/components/common/EmptyState'
-import { useInvestigations } from '@/context/investigations-context'
-import { getInvestigationStats } from '@/utils/stats'
+import { listInvestigations } from '@/services/investigationService'
 import {
   formatDateTime,
   formatDuration,
@@ -31,23 +29,29 @@ const STATUS_LABELS: Record<StatusFilter, string> = {
 
 export function InvestigationsPage() {
   useDocumentTitle('Investigations')
-  const { investigations } = useInvestigations()
+  const [investigations, setInvestigations] = useState<import('@/types').Investigation[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
 
-  const counts = useMemo(() => {
-    const base: Record<StatusFilter, number> = {
-      all: investigations.length,
-      completed: 0,
-      partial: 0,
-      failed: 0,
-      running: 0,
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const data = await listInvestigations()
+        if (!cancelled) setInvestigations(data)
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Failed to load investigations')
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
-    investigations.forEach((investigation) => {
-      base[investigation.status] += 1
-    })
-    return base
-  }, [investigations])
+    load()
+    return () => { cancelled = true }
+  }, [])
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase()
@@ -64,6 +68,54 @@ export function InvestigationsPage() {
 
   const isFiltered = query.trim().length > 0 || status !== 'all'
 
+  const stats = investigations.reduce(
+    (acc, inv) => {
+      acc.total++
+      acc.found += inv.results.filter((r) => r.discoveryStatus === 'found').length
+      return acc
+    },
+    { total: 0, found: 0 },
+  )
+
+  if (loading) {
+    return (
+      <div className="space-y-5">
+        <PageHeader
+          eyebrow="Case history"
+          title="Investigations"
+          description="Loading investigation history from the backend."
+        />
+        <div className="panel p-8 text-center">
+          <p className="text-[11px] text-slate-500">Loading investigations…</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-5">
+        <PageHeader
+          eyebrow="Case history"
+          title="Unable to load investigations"
+          description={error}
+        />
+        <div className="panel">
+          <EmptyState
+            icon={Fingerprint}
+            title="Unable to load investigation history"
+            description={error}
+            action={
+              <Link to="/investigate" className="btn btn-primary btn-sm">
+                New investigation
+              </Link>
+            }
+          />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -78,7 +130,24 @@ export function InvestigationsPage() {
         }
       />
 
-      <DemoNotice />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          { label: 'Total investigations', value: stats.total },
+          { label: 'Profiles found', value: stats.found },
+        ].map((item) => (
+          <div key={item.label} className="panel flex items-center gap-3 px-4 py-3.5">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
+            <div className="min-w-0">
+              <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-slate-500">
+                {item.label}
+              </p>
+              <p className="mt-0.5 text-lg font-semibold tabular-nums leading-tight text-slate-50">
+                {item.value}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
 
       <div className="panel overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-line-soft px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
@@ -102,12 +171,15 @@ export function InvestigationsPage() {
                 key={entry}
                 type="button"
                 onClick={() => setStatus(entry)}
-                className={cn('chip', status === entry && 'chip-active')}
+                className={cn(
+                  'chip',
+                  status === entry && 'chip-active',
+                )}
                 aria-pressed={status === entry}
               >
                 {STATUS_LABELS[entry]}
                 <span className="rounded bg-ink-900/70 px-1 font-mono text-[9px] tabular-nums text-slate-500">
-                  {counts[entry]}
+                  {filtered.filter((i) => i.status === entry).length}
                 </span>
               </button>
             ))}
@@ -162,7 +234,18 @@ export function InvestigationsPage() {
                 </thead>
                 <tbody>
                   {filtered.map((investigation) => {
-                    const stats = getInvestigationStats(investigation)
+                    const found = investigation.results.filter(
+                      (r) => r.discoveryStatus === 'found',
+                    ).length
+                    const avgConf =
+                      investigation.results.length === 0
+                        ? 0
+                        : Math.round(
+                            investigation.results.reduce(
+                              (sum, r) => sum + r.confidence,
+                              0,
+                            ) / investigation.results.length,
+                          )
                     return (
                       <tr key={investigation.id}>
                         <td className="whitespace-nowrap">
@@ -188,13 +271,13 @@ export function InvestigationsPage() {
                           <InvestigationStatusBadge status={investigation.status} />
                         </td>
                         <td className="whitespace-nowrap">
-                          <span className="text-[11px] tabular-nums text-slate-200">{stats.total}</span>
+                          <span className="text-[11px] tabular-nums text-slate-200">{found}</span>
                           <span className="ml-1 text-[9px] text-slate-500">
-                            · {stats.verified} verified
+                            · profiles found
                           </span>
                         </td>
                         <td>
-                          <ConfidenceBar score={stats.averageConfidence} />
+                          <ConfidenceBar score={avgConf} />
                         </td>
                         <td className="whitespace-nowrap">
                           <span
@@ -222,7 +305,9 @@ export function InvestigationsPage() {
 
             <div className="divide-y divide-line-soft/70 md:hidden">
               {filtered.map((investigation) => {
-                const stats = getInvestigationStats(investigation)
+                const found = investigation.results.filter(
+                  (r) => r.discoveryStatus === 'found',
+                ).length
                 return (
                   <Link
                     key={investigation.id}
@@ -230,16 +315,16 @@ export function InvestigationsPage() {
                     className="block p-4 transition-colors hover:bg-ink-750/30"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[10px] text-slate-500">{investigation.id}</span>
+                      <span className="font-mono text-[10px] text-slate-500">
+                        {investigation.id}
+                      </span>
                       <InvestigationStatusBadge status={investigation.status} />
                     </div>
                     <p className="mt-2 truncate font-mono text-[12px] text-slate-200">
                       {investigation.identifier.value}
                     </p>
                     <div className="mt-2 flex items-center gap-3 text-[10px] text-slate-500">
-                      <span>{stats.total} profiles</span>
-                      <span className="text-slate-700">·</span>
-                      <span>{stats.verified} verified</span>
+                      <span>{found} profiles found</span>
                       <span className="text-slate-700">·</span>
                       <span>{formatRelativeTime(investigation.createdAt)}</span>
                     </div>
@@ -255,9 +340,19 @@ export function InvestigationsPage() {
             Showing {filtered.length} of {investigations.length} investigations
           </span>
           <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-slate-600">
-            Synthetic data
+            Real API data
           </span>
         </div>
+      </div>
+
+      <div className="flex items-center justify-end">
+        <Link
+          to="/investigate"
+          className="inline-flex items-center gap-1 text-[10px] text-slate-500 transition-colors hover:text-cyan-200"
+        >
+          Start new investigation
+          <ArrowUpRight className="h-3 w-3" aria-hidden />
+        </Link>
       </div>
     </div>
   )
