@@ -69,14 +69,14 @@ export function RecentInvestigations({ investigations }: RecentInvestigationsPro
                     <span className="text-slate-700">·</span>
                     <span>{identifierTypeLabel(investigation.identifier.type)}</span>
                     <span className="text-slate-700 sm:hidden">·</span>
-                    <span className="sm:hidden">{investigation.results.length} profiles</span>
+                    <span className="sm:hidden">{(investigation.results ?? []).length} profiles</span>
                   </div>
                 </div>
 
                 <div className="hidden flex-col items-end gap-1 sm:flex">
                   <InvestigationStatusBadge status={investigation.status} />
                   <span className="text-[10px] text-slate-500">
-                    {investigation.results.length} profiles
+                    {(investigation.results ?? []).length} profiles
                   </span>
                 </div>
 

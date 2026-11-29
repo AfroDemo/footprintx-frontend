@@ -23,7 +23,7 @@ export function buildActivitySeries(investigations: Investigation[], days = 14):
     points.push({
       date: key,
       investigations: dayInvestigations.length,
-      profiles: dayInvestigations.reduce((sum, investigation) => sum + investigation.results.length, 0),
+      profiles: dayInvestigations.reduce((sum, investigation) => sum + (investigation.results?.length ?? 0), 0),
     })
   }
 

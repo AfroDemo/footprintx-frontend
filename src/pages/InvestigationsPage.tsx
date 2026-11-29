@@ -240,17 +240,18 @@ export function InvestigationsPage() {
                 </thead>
                 <tbody>
                   {filtered.map((investigation) => {
-                    const found = investigation.results.filter(
+                    const results = investigation.results ?? []
+                    const found = results.filter(
                       (r) => r.discoveryStatus === 'found',
                     ).length
                     const avgConf =
-                      investigation.results.length === 0
+                      results.length === 0
                         ? 0
                         : Math.round(
-                            investigation.results.reduce(
+                            results.reduce(
                               (sum, r) => sum + r.confidence,
                               0,
-                            ) / investigation.results.length,
+                            ) / results.length,
                           )
                     return (
                       <tr key={investigation.id}>
@@ -311,7 +312,8 @@ export function InvestigationsPage() {
 
             <div className="divide-y divide-line-soft/70 md:hidden">
               {filtered.map((investigation) => {
-                const found = investigation.results.filter(
+                const results = investigation.results ?? []
+                const found = results.filter(
                   (r) => r.discoveryStatus === 'found',
                 ).length
                 return (

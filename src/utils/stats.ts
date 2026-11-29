@@ -9,7 +9,7 @@ export interface InvestigationStats {
 }
 
 export function getInvestigationStats(investigation: Investigation): InvestigationStats {
-  const { results } = investigation
+  const results = investigation.results ?? []
   const found = results.filter((result) => result.discoveryStatus === 'found').length
   const notFound = results.filter((result) => result.discoveryStatus === 'not-found').length
   const error = results.filter((result) => result.discoveryStatus === 'error').length
@@ -22,7 +22,7 @@ export function getInvestigationStats(investigation: Investigation): Investigati
 }
 
 export function getDashboardStats(investigations: Investigation[]): DashboardStats {
-  const allResults = investigations.flatMap((investigation) => investigation.results)
+  const allResults = investigations.flatMap((investigation) => investigation.results ?? [])
   const foundMatches = allResults.filter((result) => result.discoveryStatus === 'found').length
   const averageConfidence =
     allResults.length === 0

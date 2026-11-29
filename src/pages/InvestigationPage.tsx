@@ -82,7 +82,7 @@ export function InvestigationPage() {
   const filtered = useMemo(() => {
     if (!investigation) return []
     const normalized = query.trim().toLowerCase()
-    const results = investigation.results.filter((result) => {
+    const results = (investigation.results ?? []).filter((result) => {
       const matchesPlatform = platform === 'all' || result.platform === platform
       const matchesStatus = statusFilter === 'all' || result.discoveryStatus === statusFilter
       const matchesQuery =
@@ -311,9 +311,9 @@ export function InvestigationPage() {
             </div>
           </div>
 
-          {investigation.results.length > 0 ? (
+          {(investigation.results ?? []).length > 0 ? (
             <div className="grid gap-4 lg:grid-cols-2">
-              <AttributionPanel results={investigation.results} />
+              <AttributionPanel results={investigation.results ?? []} />
               <MethodologyPanel />
             </div>
           ) : null}

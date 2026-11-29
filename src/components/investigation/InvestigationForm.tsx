@@ -136,7 +136,7 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: {
 
       pushToast({
         title: 'Investigation complete',
-        description: `${investigation.results.length} profiles returned · ${investigation.id}`,
+        description: `${(investigation.results ?? []).length} profiles returned · ${investigation.id}`,
         variant: 'success',
       })
       onComplete(investigation)

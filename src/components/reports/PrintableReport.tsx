@@ -29,13 +29,13 @@ export function PrintableReport({
 
   const sources = useMemo(() => {
     const map = new Map<PlatformKey, { platform: PlatformKey; source: string; count: number }>()
-    for (const result of investigation.results) {
+    for (const result of investigation.results ?? []) {
       const existing = map.get(result.platform)
       if (existing) existing.count += 1
       else map.set(result.platform, { platform: result.platform, source: result.source, count: 1 })
     }
     return [...map.values()]
-  }, [investigation.results])
+  }, [investigation.results ?? []])
 
   return (
     <article className="print-sheet panel overflow-hidden">
@@ -127,11 +127,11 @@ export function PrintableReport({
           <div className="flex items-center justify-between">
             <h2 className="label-xs">Discovered profiles</h2>
             <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-slate-600">
-              {investigation.results.length} records
+              {(investigation.results ?? []).length} records
             </span>
           </div>
 
-          {investigation.results.length === 0 ? (
+          {(investigation.results ?? []).length === 0 ? (
             <p className="mt-3 rounded-lg border border-line bg-ink-900/40 px-4 py-6 text-center text-[11px] text-slate-500">
               No public profiles were retained for this investigation.
             </p>
@@ -151,7 +151,7 @@ export function PrintableReport({
                   </tr>
                 </thead>
                 <tbody>
-                  {investigation.results.map((result) => (
+                  {investigation.results?.map((result) => (
                     <tr key={result.id}>
                       <td className="whitespace-nowrap">
                         <span className="flex items-center gap-2">

@@ -65,7 +65,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         id: investigation.id,
         group: 'Investigations',
         label: investigation.identifier.value,
-        hint: `${investigation.id} · ${investigation.results.length} profiles · ${formatRelativeTime(investigation.createdAt)}`,
+        hint: `${investigation.id} · ${(investigation.results ?? []).length} profiles · ${formatRelativeTime(investigation.createdAt)}`,
         icon: Fingerprint,
         to: `/investigations/${investigation.id}`,
       }))
