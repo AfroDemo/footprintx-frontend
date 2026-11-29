@@ -77,7 +77,7 @@ export function InvestigationsPage() {
   const stats = investigations.reduce(
     (acc, inv) => {
       acc.total++
-      acc.found += inv.results.filter((r) => r.discoveryStatus === 'found').length
+      acc.found += (inv.results ?? []).filter((r) => r.discoveryStatus === 'found').length
       return acc
     },
     { total: 0, found: 0 },
