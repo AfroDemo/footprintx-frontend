@@ -25,6 +25,8 @@ export function AttributionPanel({ results }: { results: DiscoveryResult[] }) {
     }
   }
 
+  const foundCount = results.filter((result) => result.discoveryStatus === 'found').length
+
   return (
     <div className="panel overflow-hidden">
       <div className="flex items-center gap-2 border-b border-line-soft px-5 py-4">
@@ -32,7 +34,7 @@ export function AttributionPanel({ results }: { results: DiscoveryResult[] }) {
         <div>
           <h2 className="text-[13px] font-semibold text-slate-100">Source attribution</h2>
           <p className="mt-0.5 text-[10px] text-slate-500">
-            {sources.size} public {sources.size === 1 ? 'endpoint' : 'endpoints'} returned records
+            {sources.size} connector{sources.size === 1 ? '' : 's'} executed · {foundCount} profile{foundCount === 1 ? '' : 's'} discovered
           </p>
         </div>
       </div>

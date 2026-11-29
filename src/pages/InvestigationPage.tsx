@@ -284,9 +284,10 @@ export function InvestigationPage() {
           <div className="panel overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-4 py-4 sm:px-5">
               <div>
-                <h2 className="text-[13px] font-semibold text-slate-100">Discovered profiles</h2>
+                <h2 className="text-[13px] font-semibold text-slate-100">Discovery results</h2>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  {filtered.length} of {stats.found} found profiles · sorted by{' '}
+                  {filtered.length} connector outcome{filtered.length === 1 ? '' : 's'} ·
+                  {stats.found} profile{stats.found === 1 ? '' : 's'} discovered · sorted by{' '}
                   {sort === 'confidence' ? 'confidence' : sort === 'platform' ? 'platform' : 'last checked'}
                 </p>
               </div>

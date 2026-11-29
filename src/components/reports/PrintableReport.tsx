@@ -125,9 +125,10 @@ export function PrintableReport({
 
         <section>
           <div className="flex items-center justify-between">
-            <h2 className="label-xs">Discovered profiles</h2>
+            <h2 className="label-xs">Discovery results</h2>
             <span className="font-mono text-[8px] uppercase tracking-[0.1em] text-slate-600">
-              {(investigation.results ?? []).length} records
+              {(investigation.results ?? []).length} connector outcome{(investigation.results ?? []).length === 1 ? '' : 's'} ·
+              {stats.found} profile{stats.found === 1 ? '' : 's'} discovered
             </span>
           </div>
 
