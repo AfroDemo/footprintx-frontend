@@ -1,4 +1,4 @@
-import type { DashboardStats, Investigation } from '@/types'
+import type { DashboardStats, Investigation, InvestigationListItem } from '@/types'
 
 export interface InvestigationStats {
   total: number
@@ -22,14 +22,13 @@ export function getInvestigationStats(investigation: Investigation): Investigati
   return { total: found, found, notFound, error, averageConfidence }
 }
 
-export function getDashboardStats(investigations: Investigation[]): DashboardStats {
-  const allResults = investigations.flatMap((investigation) => investigation.results ?? [])
-  const foundResults = allResults.filter((result) => result.discoveryStatus === 'found')
-  const foundMatches = foundResults.length
+export function getDashboardStats(investigations: InvestigationListItem[]): DashboardStats {
+  const totalConfidence = investigations.reduce((sum, inv) => sum + inv.totalConfidence, 0)
+  const foundMatches = investigations.reduce((sum, inv) => sum + inv.foundCount, 0)
   const averageConfidence =
-    foundResults.length === 0
+    foundMatches === 0
       ? null
-      : Math.round(foundResults.reduce((sum, result) => sum + result.confidence, 0) / foundResults.length)
+      : Math.round(totalConfidence / foundMatches)
   const successful = investigations.filter(
     (investigation) =>
       investigation.status === 'completed' ||

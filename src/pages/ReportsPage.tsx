@@ -18,7 +18,7 @@ import { EmptyState } from '@/components/common/EmptyState'
 import { reportIdFor } from '@/utils/report'
 import { listInvestigations, exportInvestigation } from '@/services/investigationService'
 import { useToast } from '@/context/toast-context'
-import { getDashboardStats, getInvestigationStats } from '@/utils/stats'
+import { getDashboardStats } from '@/utils/stats'
 import { formatDate, formatRelativeTime, identifierTypeLabel } from '@/utils/format'
 import { cn } from '@/utils/cn'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -42,7 +42,7 @@ const STATUS_LABELS: Record<StatusFilter, string> = {
 
 export function ReportsPage() {
   useDocumentTitle('Reports')
-  const [investigations, setInvestigations] = useState<import('@/types').Investigation[]>([])
+  const [investigations, setInvestigations] = useState<import('@/types').InvestigationListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const { pushToast } = useToast()
@@ -303,7 +303,7 @@ export function ReportsPage() {
                 </thead>
                 <tbody>
                   {filtered.map((investigation) => {
-                    const reportStats = getInvestigationStats(investigation)
+                    const foundCount = investigation.foundCount
                     return (
                       <tr key={investigation.id}>
                         <td className="whitespace-nowrap">
@@ -327,11 +327,9 @@ export function ReportsPage() {
                           <InvestigationStatusBadge status={investigation.status} />
                         </td>
                         <td className="whitespace-nowrap">
-                          <span className="text-[11px] tabular-nums text-slate-200">
-                            {reportStats.total}
-                          </span>
+                          <span className="text-[11px] tabular-nums text-slate-200">{foundCount}</span>
                           <span className="ml-1 text-[9px] text-slate-500">
-                            · {reportStats.found} found
+                            · {foundCount} found
                           </span>
                         </td>
                         <td className="whitespace-nowrap">
@@ -372,7 +370,7 @@ export function ReportsPage() {
 
             <div className="divide-y divide-line-soft/70 md:hidden">
               {filtered.map((investigation) => {
-                const reportStats = getInvestigationStats(investigation)
+                const foundCount = investigation.foundCount
                 return (
                   <div key={investigation.id} className="p-4">
                     <div className="flex items-center justify-between gap-2">
@@ -385,7 +383,7 @@ export function ReportsPage() {
                       {investigation.identifier.value}
                     </p>
                     <p className="mt-1 text-[10px] text-slate-500">
-                      {reportStats.total} profiles · {reportStats.found} found ·{' '}
+                      {foundCount} profiles · {foundCount === 0 ? '0 found' : `${foundCount} found`} ·{' '}
                       {formatDate(investigation.createdAt)}
                     </p>
                     <div className="mt-3 flex items-center gap-2">

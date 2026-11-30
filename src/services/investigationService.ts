@@ -9,6 +9,7 @@ import type {
   Investigation,
   InvestigationDepth,
   IdentifierType,
+  InvestigationListItem,
 } from '@/types'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000'
@@ -91,8 +92,8 @@ export async function createInvestigation(
   return res.investigation
 }
 
-export async function listInvestigations(): Promise<Investigation[]> {
-  return request<Investigation[]>('/api/v1/investigations')
+export async function listInvestigations(): Promise<InvestigationListItem[]> {
+  return request<InvestigationListItem[]>('/api/v1/investigations')
 }
 
 export async function getInvestigation(id: string): Promise<Investigation> {

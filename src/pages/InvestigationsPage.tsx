@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Fingerprint, Radar, RotateCcw, Search, ShieldCheck } from 'lucide-react'
-import type { InvestigationStatus } from '@/types'
+import type { InvestigationListItem } from '@/types'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { InvestigationStatusBadge } from '@/components/common/Badge'
 import { ConfidenceBar } from '@/components/common/ConfidenceBar'
@@ -35,7 +35,7 @@ const STATUS_LABELS: Record<StatusFilter, string> = {
 
 export function InvestigationsPage() {
   useDocumentTitle('Investigations')
-  const [investigations, setInvestigations] = useState<import('@/types').Investigation[]>([])
+  const [investigations, setInvestigations] = useState<InvestigationListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -72,16 +72,16 @@ export function InvestigationsPage() {
     })
   }, [investigations, query, status])
 
-  const isFiltered = query.trim().length > 0 || status !== 'all'
-
   const stats = investigations.reduce(
     (acc, inv) => {
       acc.total++
-      acc.found += (inv.results ?? []).filter((r) => r.discoveryStatus === 'found').length
+      acc.found += inv.foundCount
       return acc
     },
     { total: 0, found: 0 },
   )
+
+  const isFiltered = query.trim().length > 0 || status !== 'all'
 
   if (loading) {
     return (
@@ -211,7 +211,7 @@ export function InvestigationsPage() {
                     setStatus('all')
                   }}
                 >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+                  <RotateCcw className="h-3 w-3" aria-hidden />
                   Clear filters
                 </button>
               ) : (
@@ -240,19 +240,11 @@ export function InvestigationsPage() {
                 </thead>
                 <tbody>
                   {filtered.map((investigation) => {
-                    const results = investigation.results ?? []
-                    const found = results.filter(
-                      (r) => r.discoveryStatus === 'found',
-                    ).length
+                    const foundCount = investigation.foundCount
                     const avgConf =
-                      results.length === 0
+                      investigation.foundCount === 0
                         ? 0
-                        : Math.round(
-                            results.reduce(
-                              (sum, r) => sum + r.confidence,
-                              0,
-                            ) / results.length,
-                          )
+                        : investigation.averageConfidence ?? 0
                     return (
                       <tr key={investigation.id}>
                         <td className="whitespace-nowrap">
@@ -263,7 +255,7 @@ export function InvestigationsPage() {
                             {investigation.id}
                           </Link>
                           <p className="mt-0.5 text-[9px] capitalize text-slate-600">
-                            {investigation.depth} · {formatDuration(investigation.durationMs)}
+                            {investigation.depth} · {formatDuration(investigation.durationMs ?? 0)}
                           </p>
                         </td>
                         <td className="max-w-[240px]">
@@ -278,7 +270,7 @@ export function InvestigationsPage() {
                           <InvestigationStatusBadge status={investigation.status} />
                         </td>
                         <td className="whitespace-nowrap">
-                          <span className="text-[11px] tabular-nums text-slate-200">{found}</span>
+                          <span className="text-[11px] tabular-nums text-slate-200">{foundCount}</span>
                           <span className="ml-1 text-[9px] text-slate-500">
                             · profiles found
                           </span>
@@ -312,10 +304,7 @@ export function InvestigationsPage() {
 
             <div className="divide-y divide-line-soft/70 md:hidden">
               {filtered.map((investigation) => {
-                const results = investigation.results ?? []
-                const found = results.filter(
-                  (r) => r.discoveryStatus === 'found',
-                ).length
+                const foundCount = investigation.foundCount
                 return (
                   <Link
                     key={investigation.id}
@@ -332,7 +321,7 @@ export function InvestigationsPage() {
                       {investigation.identifier.value}
                     </p>
                     <div className="mt-2 flex items-center gap-3 text-[10px] text-slate-500">
-                      <span>{found} profiles found</span>
+                      <span>{foundCount} profiles found</span>
                       <span className="text-slate-700">·</span>
                       <span>{formatRelativeTime(investigation.createdAt)}</span>
                     </div>

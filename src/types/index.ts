@@ -68,6 +68,23 @@ export interface Investigation {
   summary?: string
 }
 
+export interface InvestigationListItem {
+  id: string
+  identifier: Identifier
+  status: InvestigationStatus
+  depth: InvestigationDepth
+  connectorsQueried: number
+  connectorsFailed: number
+  resultsCount: number
+  foundCount: number
+  notFoundCount: number
+  errorCount: number
+  averageConfidence: number | null
+  totalConfidence: number
+  createdAt: string
+  durationMs: number | null
+}
+
 export interface Connector {
   id: string
   name: string
