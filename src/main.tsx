@@ -8,6 +8,7 @@ import App from './App'
 import { InvestigationsProvider } from '@/context/InvestigationsProvider'
 import { SettingsProvider } from '@/context/SettingsProvider'
 import { ToastProvider } from '@/context/ToastProvider'
+import { ErrorBoundary } from '@/components/common/ErrorBoundary'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -15,7 +16,9 @@ createRoot(document.getElementById('root')!).render(
       <SettingsProvider>
         <InvestigationsProvider>
           <ToastProvider>
-            <App />
+            <ErrorBoundary>
+              <App />
+            </ErrorBoundary>
           </ToastProvider>
         </InvestigationsProvider>
       </SettingsProvider>

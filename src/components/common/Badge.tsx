@@ -130,7 +130,7 @@ const INVESTIGATION_CONFIG: Record<
     dot: 'bg-verified',
   },
   completed_with_errors: {
-    label: 'Completed with errors',
+    label: 'Completed — Partial Coverage',
     className: 'border-possible/25 bg-possible/10 text-amber-300',
     dot: 'bg-possible',
   },
