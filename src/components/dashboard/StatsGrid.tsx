@@ -12,7 +12,7 @@ export function StatsGrid({ stats, series }: { stats: DashboardStats; series: Ac
       <StatCard
         label="Investigations"
         value={formatNumber(stats.totalInvestigations)}
-        hint={`${stats.successRate}% fully completed · ${stats.partialCoverageRate}% completed with errors`}
+        hint={`${stats.successRate}% fully completed · ${stats.partialCoverageRate}% partial coverage`}
         icon={Radar}
         accent="cyan"
         spark={investigationSeries}

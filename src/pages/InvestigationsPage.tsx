@@ -28,7 +28,7 @@ const STATUS_OPTIONS: StatusFilter[] = [
 const STATUS_LABELS: Record<StatusFilter, string> = {
   all: 'All',
   completed: 'Completed',
-  completed_with_errors: 'Completed with errors',
+  completed_with_errors: 'Completed — Partial Coverage',
   failed: 'Failed',
   running: 'Running',
 }

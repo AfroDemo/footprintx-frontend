@@ -157,7 +157,7 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: {
           : 'The investigation could not be completed. No data was retained.',
       )
       pushToast({
-        title: 'Investigation failed',
+        title: 'Investigation could not be completed',
         description: 'The investigation could not be completed. No data was retained.',
         variant: 'error',
       })

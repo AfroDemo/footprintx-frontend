@@ -17,8 +17,8 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react'
-import type { ConnectorCategory, InvestigationDepth } from '@/types'
-import { CONNECTORS } from '@/data/connectors'
+import type { ConnectorCategory, Connector, InvestigationDepth } from '@/types'
+import { listConnectors } from '@/services/investigationService'
 import { CONNECTOR_CATEGORY_LABELS } from '@/data/platforms'
 import { useSettings } from '@/context/settings-context'
 import { useToast } from '@/context/toast-context'
@@ -55,8 +55,8 @@ const DEPTH_OPTIONS: Array<{ value: InvestigationDepth; label: string }> = [
 
 const STATUS_STYLES = {
   operational: { dot: 'bg-verified', label: 'Operational', text: 'text-emerald-300' },
-  degraded: { dot: 'bg-possible', label: 'Degraded', text: 'text-amber-300' },
-  offline: { dot: 'bg-danger', label: 'Offline', text: 'text-rose-300' },
+  degraded: { dot: 'bg-possible', label: 'Limited availability', text: 'text-amber-300' },
+  offline: { dot: 'bg-danger', label: 'Unavailable', text: 'text-rose-300' },
 } as const
 
 export function SettingsPage() {
@@ -67,6 +67,8 @@ export function SettingsPage() {
 
   const [category, setCategory] = useState<CategoryFilter>('all')
   const [confirmPreferencesReset, setConfirmPreferencesReset] = useState(false)
+  const [connectors, setConnectors] = useState<Connector[]>([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (hash === '#about') {
@@ -74,13 +76,31 @@ export function SettingsPage() {
     }
   }, [hash])
 
-  const connectors = CONNECTORS.map((connector) => ({
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const data = await listConnectors()
+        if (!cancelled) {
+          setConnectors(data as unknown as Connector[])
+        }
+      } catch {
+        if (!cancelled) setConnectors([])
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
+
+  const enabledConnectors = connectors.map((connector) => ({
     ...connector,
     enabled: settings.connectorOverrides[connector.id] ?? connector.enabled,
   }))
-  const enabledCount = connectors.filter((connector) => connector.enabled).length
+  const enabledCount = enabledConnectors.filter((connector) => connector.enabled).length
   const filteredConnectors =
-    category === 'all' ? connectors : connectors.filter((connector) => connector.category === category)
+    category === 'all' ? enabledConnectors : enabledConnectors.filter((connector) => connector.category === category)
 
   const handleToggleConnector = (id: string, name: string, enabled: boolean) => {
     toggleConnector(id, enabled)
@@ -124,11 +144,11 @@ export function SettingsPage() {
                 <h2 className="text-[13px] font-semibold text-slate-100">Discovery connectors</h2>
               </div>
               <p className="mt-1 text-[11px] text-slate-500">
-                {enabledCount} of {connectors.length} enabled · public, read-only endpoints
+                {enabledCount} of {enabledConnectors.length} enabled · public, read-only endpoints
               </p>
             </div>
             <span className="rounded-md border border-line bg-ink-900/60 px-2 py-1 font-mono text-[9px] text-slate-500">
-              {enabledCount}/{connectors.length} active
+              {enabledCount}/{enabledConnectors.length} active
             </span>
           </div>
 
@@ -147,7 +167,12 @@ export function SettingsPage() {
           </div>
 
           <div className="divide-y divide-line-soft/60">
-            {filteredConnectors.map((connector) => {
+            {loading ? (
+              <div className="px-5 py-4">
+                <p className="text-[11px] text-slate-500">Loading connector status…</p>
+              </div>
+            ) : (
+              filteredConnectors.map((connector) => {
               const status = STATUS_STYLES[connector.status]
               return (
                 <div
@@ -220,7 +245,7 @@ export function SettingsPage() {
                   </div>
                 </div>
               )
-            })}
+            }))}
           </div>
 
           <div className="border-t border-line-soft px-5 py-3">

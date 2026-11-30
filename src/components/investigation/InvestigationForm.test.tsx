@@ -175,7 +175,7 @@ describe('InvestigationForm notification wording', () => {
     expect(toast.variant).toBe('success')
   })
 
-  it('shows "Investigation failed" when creation throws', async () => {
+  it('shows "Investigation could not be completed" when creation throws', async () => {
     mockCreateInvestigation.mockRejectedValue(new Error('API error'))
 
     const { container } = render(
@@ -202,7 +202,7 @@ describe('InvestigationForm notification wording', () => {
 
     expect(mockPushToast).toHaveBeenCalledTimes(1)
     const toast = mockPushToast.mock.calls[0][0]
-    expect(toast.title).toBe('Investigation failed')
+    expect(toast.title).toBe('Investigation could not be completed')
     expect(toast.variant).toBe('error')
   })
 })

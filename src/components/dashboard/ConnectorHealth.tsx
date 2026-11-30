@@ -20,9 +20,9 @@ interface ConnectorRow {
 }
 
 const STATUS_STYLES: Record<string, { dot: string; label: string; text: string }> = {
-  operational: { dot: 'bg-verified', label: 'Online', text: 'text-emerald-300/90' },
-  degraded: { dot: 'bg-possible', label: 'Degraded', text: 'text-amber-300/90' },
-  offline: { dot: 'bg-danger', label: 'Offline', text: 'text-rose-300/90' },
+  operational: { dot: 'bg-verified', label: 'Operational', text: 'text-emerald-300/90' },
+  degraded: { dot: 'bg-possible', label: 'Limited availability', text: 'text-amber-300/90' },
+  offline: { dot: 'bg-danger', label: 'Unavailable', text: 'text-rose-300/90' },
 }
 
 export function ConnectorHealth() {
@@ -62,7 +62,7 @@ export function ConnectorHealth() {
         <div>
           <h2 className="text-[13px] font-semibold text-slate-100">Source coverage</h2>
           <p className="mt-1 text-[11px] text-slate-500">
-            {online} online{degraded > 0 ? ` · ${degraded} degraded` : ''} · {connectors.length} public endpoints
+            {online} operational{degraded > 0 ? ` · ${degraded} limited availability` : ''} · {connectors.length} public endpoints
           </p>
         </div>
         <Link

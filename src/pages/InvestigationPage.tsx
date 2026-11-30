@@ -263,8 +263,8 @@ export function InvestigationPage() {
           {investigation.status === 'completed_with_errors' ? (
             <div className="panel border-amber-400/25 bg-amber-400/[0.045] p-4">
               <p className="text-[11px] leading-relaxed text-amber-200/90">
-                Completed with errors — {investigation.connectorsFailed} of{' '}
-                {investigation.connectorsQueried} connectors errored. Profiles below reflect
+                Completed — Partial Coverage — {investigation.connectorsFailed} of{' '}
+                {investigation.connectorsQueried} sources unavailable. Profiles below reflect
                 successful responses only; review coverage before drawing conclusions.
               </p>
             </div>

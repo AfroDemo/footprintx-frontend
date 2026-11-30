@@ -35,7 +35,7 @@ const STATUS_OPTIONS: StatusFilter[] = [
 const STATUS_LABELS: Record<StatusFilter, string> = {
   all: 'All',
   completed: 'Completed',
-  completed_with_errors: 'Completed with errors',
+  completed_with_errors: 'Completed — Partial Coverage',
   failed: 'Failed',
   running: 'Running',
 }
@@ -202,7 +202,7 @@ export function ReportsPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { label: 'Reports available', value: stats.totalInvestigations, icon: FileBarChart, tone: 'text-accent' },
-          { label: 'Profiles found', value: stats.foundMatches, icon: ShieldCheck, tone: 'text-emerald-300' },
+          { label: 'Profiles discovered', value: stats.foundMatches, icon: ShieldCheck, tone: 'text-emerald-300' },
           { label: 'Mean confidence', value: stats.averageConfidence === null ? 'N/A' : `${stats.averageConfidence}%`, icon: FileText, tone: 'text-slate-300' },
         ].map((item) => {
           const Icon = item.icon
