@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Fingerprint, Radar, RotateCcw, Search, ShieldCheck } from 'lucide-react'
-import type { InvestigationListItem } from '@/types'
+import type { InvestigationListItem, InvestigationStatus } from '@/types'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { InvestigationStatusBadge } from '@/components/common/Badge'
 import { ConfidenceBar } from '@/components/common/ConfidenceBar'

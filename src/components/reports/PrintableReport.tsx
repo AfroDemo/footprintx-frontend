@@ -108,7 +108,7 @@ export function PrintableReport({
 
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
-              { label: 'Profiles discovered', value: stats.found },
+              { label: 'Profiles found', value: stats.found },
               { label: 'Not found', value: stats.notFound },
               { label: 'Errors', value: stats.error },
               { label: 'Mean confidence', value: stats.averageConfidence === null ? 'N/A' : `${stats.averageConfidence}%` },

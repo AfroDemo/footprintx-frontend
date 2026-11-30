@@ -15,7 +15,7 @@ export function ResultsSummary({ investigation }: { investigation: Investigation
   const stats = getInvestigationStats(investigation)
 
   const items = [
-    { label: 'Profiles discovered', value: stats.found, icon: Fingerprint, tone: 'cyan' as const },
+    { label: 'Profiles found', value: stats.found, icon: Fingerprint, tone: 'cyan' as const },
     { label: 'Not found', value: stats.notFound, icon: TriangleAlert, tone: 'amber' as const },
     { label: 'Errors', value: stats.error, icon: TriangleAlert, tone: 'rose' as const },
     {
