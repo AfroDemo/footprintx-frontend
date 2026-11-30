@@ -138,8 +138,13 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: {
         (result) => result.discoveryStatus === 'found',
       ).length
 
+      const isPartialCoverage =
+        investigation.status === 'completed_with_errors'
+
       pushToast({
-        title: 'Investigation complete',
+        title: isPartialCoverage
+          ? 'Investigation completed with partial coverage'
+          : 'Investigation complete',
         description: `${foundProfiles} profile${foundProfiles === 1 ? '' : 's'} discovered · ${investigation.connectorsQueried} connector${investigation.connectorsQueried === 1 ? '' : 's'} queried · ${investigation.id}`,
         variant: 'success',
       })
