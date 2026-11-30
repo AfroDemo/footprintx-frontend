@@ -1,4 +1,4 @@
-import { Activity, Fingerprint, Radar, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { Activity, Fingerprint, Radar, TriangleAlert } from 'lucide-react'
 import type { ActivityPoint, DashboardStats } from '@/types'
 import { StatCard } from '@/components/common/StatCard'
 import { formatNumber } from '@/utils/format'
@@ -6,10 +6,6 @@ import { formatNumber } from '@/utils/format'
 export function StatsGrid({ stats, series }: { stats: DashboardStats; series: ActivityPoint[] }) {
   const investigationSeries = series.map((point) => point.investigations)
   const profileSeries = series.map((point) => point.profiles)
-  const foundShare =
-    stats.profilesDiscovered === 0
-      ? 0
-      : Math.round((stats.foundMatches / stats.profilesDiscovered) * 100)
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
@@ -28,13 +24,6 @@ export function StatsGrid({ stats, series }: { stats: DashboardStats; series: Ac
         icon={Fingerprint}
         accent="slate"
         spark={profileSeries}
-      />
-      <StatCard
-        label="Profiles found"
-        value={formatNumber(stats.foundMatches)}
-        hint={`${foundShare}% of discovered profiles`}
-        icon={ShieldCheck}
-        accent="emerald"
       />
       <StatCard
         label="Mean confidence"

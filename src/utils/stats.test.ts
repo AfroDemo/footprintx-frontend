@@ -99,6 +99,140 @@ describe('getDashboardStats', () => {
     expect(Number.isFinite(stats.successRate)).toBe(true)
     expect(Number.isFinite(stats.partialCoverageRate)).toBe(true)
   })
+
+  it('reconciles against the 7 persisted investigations (S4.2)', () => {
+    // Authoritative data from the local SQLite database (footprintx.db)
+    const investigations = [
+      makeListItem({
+        id: 'FX-2026-0001',
+        identifier: { type: 'username', value: 'octocat', normalized: 'octocat' },
+        status: 'completed_with_errors',
+        connectorsQueried: 5,
+        connectorsFailed: 3,
+        resultsCount: 5,
+        foundCount: 2,
+        notFoundCount: 0,
+        errorCount: 3,
+        averageConfidence: 80,
+        totalConfidence: 160,
+        createdAt: '2026-11-30T05:49:12Z',
+        durationMs: 5000,
+      }),
+      makeListItem({
+        id: 'FX-2026-0002',
+        identifier: {
+          type: 'username',
+          value: 'thisusernamedoesnotexistxyz12345',
+          normalized: 'thisusernamedoesnotexistxyz12345',
+        },
+        status: 'completed_with_errors',
+        connectorsQueried: 5,
+        connectorsFailed: 3,
+        resultsCount: 5,
+        foundCount: 0,
+        notFoundCount: 2,
+        errorCount: 3,
+        averageConfidence: null,
+        totalConfidence: 0,
+        createdAt: '2026-11-30T05:49:22Z',
+        durationMs: 5000,
+      }),
+      makeListItem({
+        id: 'FX-2026-0003',
+        identifier: { type: 'email', value: 'test@example.com', normalized: 'test@example.com' },
+        status: 'completed',
+        connectorsQueried: 1,
+        connectorsFailed: 0,
+        resultsCount: 1,
+        foundCount: 0,
+        notFoundCount: 1,
+        errorCount: 0,
+        averageConfidence: null,
+        totalConfidence: 0,
+        createdAt: '2026-11-30T05:49:34Z',
+        durationMs: 1000,
+      }),
+      makeListItem({
+        id: 'FX-2026-0004',
+        identifier: { type: 'phone', value: '+33612345678', normalized: '+33612345678' },
+        status: 'completed',
+        connectorsQueried: 0,
+        connectorsFailed: 0,
+        resultsCount: 0,
+        foundCount: 0,
+        notFoundCount: 0,
+        errorCount: 0,
+        averageConfidence: null,
+        totalConfidence: 0,
+        createdAt: '2026-11-30T05:49:43Z',
+        durationMs: 0,
+      }),
+      makeListItem({
+        id: 'FX-2026-0005',
+        identifier: { type: 'username', value: 'afrodemo', normalized: 'afrodemo' },
+        status: 'completed_with_errors',
+        connectorsQueried: 5,
+        connectorsFailed: 3,
+        resultsCount: 5,
+        foundCount: 1,
+        notFoundCount: 1,
+        errorCount: 3,
+        averageConfidence: 85,
+        totalConfidence: 85,
+        createdAt: '2026-11-30T05:54:20Z',
+        durationMs: 5000,
+      }),
+      makeListItem({
+        id: 'FX-2026-0006',
+        identifier: { type: 'username', value: 'afrodemo', normalized: 'afrodemo' },
+        status: 'completed_with_errors',
+        connectorsQueried: 5,
+        connectorsFailed: 3,
+        resultsCount: 5,
+        foundCount: 1,
+        notFoundCount: 1,
+        errorCount: 3,
+        averageConfidence: 85,
+        totalConfidence: 85,
+        createdAt: '2026-11-30T07:03:28Z',
+        durationMs: 5000,
+      }),
+      makeListItem({
+        id: 'FX-2026-0007',
+        identifier: { type: 'username', value: 'afrodemoz', normalized: 'afrodemoz' },
+        status: 'completed_with_errors',
+        connectorsQueried: 5,
+        connectorsFailed: 3,
+        resultsCount: 5,
+        foundCount: 1,
+        notFoundCount: 1,
+        errorCount: 3,
+        averageConfidence: 85,
+        totalConfidence: 85,
+        createdAt: '2026-11-30T11:16:22Z',
+        durationMs: 5000,
+      }),
+    ]
+
+    const stats = getDashboardStats(investigations)
+
+    // A. Investigations: 7
+    expect(stats.totalInvestigations).toBe(7)
+
+    // B. Profiles discovered: sum of foundCount = 2+0+0+0+1+1+1 = 5
+    expect(stats.profilesDiscovered).toBe(5)
+
+    // C. Profiles found: same value as profilesDiscovered (redundant metric)
+    expect(stats.foundMatches).toBe(5)
+    expect(stats.foundMatches).toBe(stats.profilesDiscovered)
+
+    // D. Mean confidence: weighted = (80*2 + 85*1 + 85*1 + 85*1) / 5 = 415/5 = 83
+    expect(stats.averageConfidence).toBe(83)
+
+    // E. Completion rate: 2 fully completed / 7 = 28.57% ≈ 29%
+    expect(stats.successRate).toBe(29)
+    expect(stats.partialCoverageRate).toBe(71) // 5/7 completed_with_errors
+  })
 })
 
 describe('getInvestigationStats', () => {
