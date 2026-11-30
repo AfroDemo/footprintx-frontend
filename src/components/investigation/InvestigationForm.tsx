@@ -134,9 +134,13 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: {
         depth,
       })
 
+      const foundProfiles = (investigation.results ?? []).filter(
+        (result) => result.discoveryStatus === 'found',
+      ).length
+
       pushToast({
         title: 'Investigation complete',
-        description: `${(investigation.results ?? []).length} profiles returned · ${investigation.id}`,
+        description: `${foundProfiles} profile${foundProfiles === 1 ? '' : 's'} discovered · ${investigation.connectorsQueried} connector${investigation.connectorsQueried === 1 ? '' : 's'} queried · ${investigation.id}`,
         variant: 'success',
       })
       onComplete(investigation)

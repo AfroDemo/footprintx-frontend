@@ -132,6 +132,7 @@ export interface DashboardStats {
   foundMatches: number
   averageConfidence: number | null
   successRate: number
+  partialCoverageRate: number
 }
 
 export interface ToastMessage {

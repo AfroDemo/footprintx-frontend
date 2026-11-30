@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react'
 
 export function DashboardPage() {
   useDocumentTitle('Dashboard')
-  const [investigations, setInvestigations] = useState<import('@/types').Investigation[]>([])
+  const [investigations, setInvestigations] = useState<import('@/types').InvestigationListItem[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {

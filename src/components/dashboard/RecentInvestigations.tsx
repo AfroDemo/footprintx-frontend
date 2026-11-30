@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, AtSign, Fingerprint, Mail, Phone } from 'lucide-react'
-import type { IdentifierType, Investigation } from '@/types'
+import type { IdentifierType, InvestigationListItem } from '@/types'
 import { InvestigationStatusBadge } from '@/components/common/Badge'
 import { EmptyState } from '@/components/common/EmptyState'
 import { formatRelativeTime, identifierTypeLabel } from '@/utils/format'
@@ -13,7 +13,7 @@ const TYPE_ICONS: Record<IdentifierType, typeof AtSign> = {
 }
 
 interface RecentInvestigationsProps {
-  investigations: Investigation[]
+  investigations: InvestigationListItem[]
 }
 
 export function RecentInvestigations({ investigations }: RecentInvestigationsProps) {
@@ -69,14 +69,14 @@ export function RecentInvestigations({ investigations }: RecentInvestigationsPro
                     <span className="text-slate-700">·</span>
                     <span>{identifierTypeLabel(investigation.identifier.type)}</span>
                     <span className="text-slate-700 sm:hidden">·</span>
-                    <span className="sm:hidden">{(investigation.results ?? []).length} profiles</span>
+                    <span className="sm:hidden">{investigation.foundCount} profiles</span>
                   </div>
                 </div>
 
                 <div className="hidden flex-col items-end gap-1 sm:flex">
                   <InvestigationStatusBadge status={investigation.status} />
                   <span className="text-[10px] text-slate-500">
-                    {(investigation.results ?? []).length} profiles
+                    {investigation.foundCount} profiles
                   </span>
                 </div>
 

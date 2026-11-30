@@ -1,4 +1,8 @@
-import type { DashboardStats, Investigation, InvestigationListItem } from '@/types'
+import type {
+  DashboardStats,
+  Investigation,
+  InvestigationListItem,
+} from '@/types'
 
 export interface InvestigationStats {
   total: number
@@ -23,24 +27,41 @@ export function getInvestigationStats(investigation: Investigation): Investigati
 }
 
 export function getDashboardStats(investigations: InvestigationListItem[]): DashboardStats {
-  const totalConfidence = investigations.reduce((sum, inv) => sum + inv.totalConfidence, 0)
+  const totalInvestigations = investigations.length
   const foundMatches = investigations.reduce((sum, inv) => sum + inv.foundCount, 0)
+  const profilesDiscovered = foundMatches
+
+  // Weighted mean confidence: weight each investigation's average confidence
+  // by its found count so investigations with more discovered profiles
+  // contribute proportionally more to the overall mean.
+  const weightedConfidenceSum = investigations.reduce(
+    (sum, inv) => sum + (inv.averageConfidence ?? 0) * inv.foundCount,
+    0,
+  )
   const averageConfidence =
-    foundMatches === 0
-      ? null
-      : Math.round(totalConfidence / foundMatches)
-  const successful = investigations.filter(
-    (investigation) =>
-      investigation.status === 'completed' ||
-      investigation.status === 'completed_with_errors',
+    foundMatches === 0 ? null : Math.round(weightedConfidenceSum / foundMatches)
+
+  const completed = investigations.filter(
+    (investigation) => investigation.status === 'completed',
   ).length
+  const completedWithErrors = investigations.filter(
+    (investigation) => investigation.status === 'completed_with_errors',
+  ).length
+  const successful = completed
 
   return {
-    totalInvestigations: investigations.length,
-    profilesDiscovered: foundMatches,
+    totalInvestigations,
+    profilesDiscovered,
     foundMatches,
     averageConfidence,
-    successRate: investigations.length === 0 ? 0 : Math.round((successful / investigations.length) * 100),
+    // Success rate counts only fully completed investigations, not
+    // completed_with_errors (partial coverage).
+    successRate: totalInvestigations === 0 ? 0 : Math.round((successful / totalInvestigations) * 100),
+    // Partial coverage rate surfaces investigations that completed but
+    // had connector errors, so operators can distinguish full success
+    // from degraded completion.
+    partialCoverageRate:
+      totalInvestigations === 0 ? 0 : Math.round((completedWithErrors / totalInvestigations) * 100),
   }
 }
 
