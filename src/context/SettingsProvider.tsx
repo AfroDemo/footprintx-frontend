@@ -44,7 +44,11 @@ function loadSettings(): AppSettings {
   if (!stored) return DEFAULT_SETTINGS
   
   const storedVersion = stored.settingsVersion ?? 1
-  let migrated = migrateConnectorIds(stored) as Partial<AppSettings>
+  
+  // Start with a fresh object, not a mutated stored reference
+  const migrated: Partial<AppSettings> = {
+    ...migrateConnectorIds(stored) as Partial<AppSettings>,
+  }
   
   // Version-based migration: if stored version < 2, force defaults to github + bluesky
   if (storedVersion < 2) {
@@ -53,19 +57,24 @@ function loadSettings(): AppSettings {
   
   // Version-based migration: if stored version < 3, add enabledConnectors with all connectors
   if (storedVersion < 3) {
-    migrated.enabledConnectors = DEFAULT_SETTINGS.enabledConnectors
+    migrated.enabledConnectors = [...DEFAULT_SETTINGS.enabledConnectors]
   }
   
   // Safety: if enabledConnectors is missing or empty, populate with all defaults
   if (!migrated.enabledConnectors || migrated.enabledConnectors.length === 0) {
-    migrated.enabledConnectors = DEFAULT_SETTINGS.enabledConnectors
+    migrated.enabledConnectors = [...DEFAULT_SETTINGS.enabledConnectors]
   }
   
+  // Explicit merge: defaults first, then migrated (overrides defaults), then version stamp
   return {
     ...DEFAULT_SETTINGS,
     ...migrated,
     settingsVersion: CURRENT_SETTINGS_VERSION,
-    connectorOverrides: { ...DEFAULT_SETTINGS.connectorOverrides, ...(migrated.connectorOverrides ?? {}) },
+    // connectorOverrides needs special handling to merge, not replace
+    connectorOverrides: { 
+      ...DEFAULT_SETTINGS.connectorOverrides, 
+      ...(migrated.connectorOverrides ?? {}) 
+    },
   }
 }
 
