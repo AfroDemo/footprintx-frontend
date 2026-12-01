@@ -1,80 +1,52 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { readStorage, writeStorage } from '@/services/storage'
+import { writeStorage } from '@/services/storage'
 import type { AppSettings } from '@/types'
 import { DEFAULT_SETTINGS, SettingsContext } from './settings-context'
 
 const STORAGE_KEY = 'footprintx.settings.v1'
 const CURRENT_SETTINGS_VERSION = 3
 
-// Maps legacy connector IDs to canonical backend IDs.
-const CONNECTOR_ID_MIGRATION: Record<string, string> = {
-  'github-users': 'github',
-  'keybase-lookup': 'keybase',
-  'mastodon-lookup': 'mastodon',
-  'bluesky-appview': 'bluesky',
-  'hackernews-algolia': 'hackernews',
-  'npm-registry': 'npm',
-  'reddit-public': 'reddit',
-  'gravatar-hash': 'gravatar',
-}
-
-function migrateConnectorIds(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map((item) => {
-      if (typeof item === 'string') {
-        return CONNECTOR_ID_MIGRATION[item] ?? item
-      }
-      return migrateConnectorIds(item)
-    })
-  }
-  if (value && typeof value === 'object') {
-    const result: Record<string, unknown> = {}
-    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
-      const migratedKey = CONNECTOR_ID_MIGRATION[key] ?? key
-      result[migratedKey] = migrateConnectorIds(val)
-    }
-    return result
-  }
-  return value
-}
-
 function loadSettings(): AppSettings {
-  const stored = readStorage<Partial<AppSettings> | null>(STORAGE_KEY, null)
-  if (!stored) return DEFAULT_SETTINGS
+  const ALL_ENABLED = ['github', 'reddit', 'mastodon', 'bluesky', 'hackernews', 'npm', 'keybase', 'gravatar']
   
-  const storedVersion = stored.settingsVersion ?? 1
-  
-  // Start with a fresh object, not a mutated stored reference
-  const migrated: Partial<AppSettings> = {
-    ...migrateConnectorIds(stored) as Partial<AppSettings>,
-  }
-  
-  // Version-based migration: if stored version < 2, force defaults to github + bluesky
-  if (storedVersion < 2) {
-    migrated.defaultSelectedConnectors = ['github', 'bluesky']
-  }
-  
-  // Version-based migration: if stored version < 3, add enabledConnectors with all connectors
-  if (storedVersion < 3) {
-    migrated.enabledConnectors = [...DEFAULT_SETTINGS.enabledConnectors]
-  }
-  
-  // Safety: if enabledConnectors is missing or empty, populate with all defaults
-  if (!migrated.enabledConnectors || migrated.enabledConnectors.length === 0) {
-    migrated.enabledConnectors = [...DEFAULT_SETTINGS.enabledConnectors]
-  }
-  
-  // Explicit merge: defaults first, then migrated (overrides defaults), then version stamp
-  return {
-    ...DEFAULT_SETTINGS,
-    ...migrated,
-    settingsVersion: CURRENT_SETTINGS_VERSION,
-    // connectorOverrides needs special handling to merge, not replace
-    connectorOverrides: { 
-      ...DEFAULT_SETTINGS.connectorOverrides, 
-      ...(migrated.connectorOverrides ?? {}) 
-    },
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY)
+    if (!raw) return DEFAULT_SETTINGS
+    
+    const stored = JSON.parse(raw) as Partial<AppSettings>
+    
+    // Start with defaults
+    const result: AppSettings = { ...DEFAULT_SETTINGS }
+    
+    // Merge stored values, but don't let empty arrays overwrite defaults
+    for (const [key, value] of Object.entries(stored)) {
+      if (key === 'enabledConnectors' && Array.isArray(value) && value.length === 0) {
+        continue // skip empty enabledConnectors, keep defaults
+      }
+      if (key === 'defaultSelectedConnectors' && Array.isArray(value) && value.length === 0) {
+        continue // skip empty defaults, keep defaults
+      }
+      ;(result as Record<string, unknown>)[key] = value
+    }
+    
+    // Ensure enabledConnectors has all connectors (fixes stale/missing state)
+    if (!result.enabledConnectors || result.enabledConnectors.length === 0) {
+      result.enabledConnectors = [...ALL_ENABLED]
+    }
+    
+    // Ensure defaultSelectedConnectors has at least the standard defaults
+    if (!result.defaultSelectedConnectors || result.defaultSelectedConnectors.length === 0) {
+      result.defaultSelectedConnectors = ['github', 'bluesky']
+    }
+    
+    // Stamp version and persist immediately
+    result.settingsVersion = CURRENT_SETTINGS_VERSION
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(result))
+    
+    return result
+  } catch {
+    return DEFAULT_SETTINGS
   }
 }
 
