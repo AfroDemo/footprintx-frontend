@@ -8,8 +8,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showSyntheticBadges: true,
   connectorOverrides: {},
   defaultSelectedConnectors: ['github', 'bluesky'],
-  enabledConnectors: ['github', 'reddit', 'mastodon', 'bluesky', 'hackernews', 'npm', 'keybase', 'gravatar'],
-  settingsVersion: 3,
+  enabledConnectors: ['github', 'bluesky'],
+  settingsVersion: 4,
 }
 
 export interface SettingsContextValue {

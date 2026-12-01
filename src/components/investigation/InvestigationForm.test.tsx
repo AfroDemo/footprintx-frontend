@@ -7,7 +7,7 @@ import type { Investigation } from '@/types'
 
 // Mutable config for settings mock
 let mockDefaultConnectors: string[] = ['github', 'bluesky']
-let mockEnabledConnectors: string[] = ['github', 'reddit', 'mastodon', 'bluesky', 'hackernews', 'npm', 'keybase', 'gravatar']
+let mockEnabledConnectors: string[] = ['github', 'bluesky']
 
 vi.mock('@/services/investigationService', () => ({
   createInvestigation: vi.fn(),

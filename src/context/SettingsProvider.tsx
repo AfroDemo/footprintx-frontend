@@ -5,10 +5,10 @@ import type { AppSettings } from '@/types'
 import { DEFAULT_SETTINGS, SettingsContext } from './settings-context'
 
 const STORAGE_KEY = 'footprintx.settings.v1'
-const CURRENT_SETTINGS_VERSION = 3
+const CURRENT_SETTINGS_VERSION = 4
 
 function loadSettings(): AppSettings {
-  const ALL_ENABLED = ['github', 'reddit', 'mastodon', 'bluesky', 'hackernews', 'npm', 'keybase', 'gravatar']
+  const DEFAULT_ENABLED = ['github', 'bluesky']
   
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
@@ -16,11 +16,19 @@ function loadSettings(): AppSettings {
     
     const stored = JSON.parse(raw) as Partial<AppSettings>
     
+    // Version-based migration: if stored version < 4, reset enabledConnectors to github + bluesky
+    const storedVersion = stored.settingsVersion ?? 1
+    let migrated: Partial<AppSettings> = { ...stored }
+    
+    if (storedVersion < 4) {
+      migrated.enabledConnectors = ['github', 'bluesky']
+    }
+    
     // Start with defaults
     const result: AppSettings = { ...DEFAULT_SETTINGS }
     
     // Merge stored values, but don't let empty arrays overwrite defaults
-    for (const [key, value] of Object.entries(stored)) {
+    for (const [key, value] of Object.entries(migrated)) {
       if (key === 'enabledConnectors' && Array.isArray(value) && value.length === 0) {
         continue // skip empty enabledConnectors, keep defaults
       }
@@ -30,9 +38,9 @@ function loadSettings(): AppSettings {
       ;(result as Record<string, unknown>)[key] = value
     }
     
-    // Ensure enabledConnectors has all connectors (fixes stale/missing state)
+    // Ensure enabledConnectors has the default connectors (github + bluesky)
     if (!result.enabledConnectors || result.enabledConnectors.length === 0) {
-      result.enabledConnectors = [...ALL_ENABLED]
+      result.enabledConnectors = [...DEFAULT_ENABLED]
     }
     
     // Ensure defaultSelectedConnectors has at least the standard defaults
