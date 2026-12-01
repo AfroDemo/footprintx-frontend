@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   AtSign,
-  Check,
-  CheckCircle,
   Layers,
   Lock,
   Mail,
   Network,
   Phone,
   Radar,
+  Settings,
   ShieldCheck,
   Sparkles,
   Zap,
@@ -22,8 +22,6 @@ import { createInvestigation } from '@/services/investigationService'
 import { validateIdentifier } from '@/utils/validation'
 import { cn } from '@/utils/cn'
 import { DemoBadge } from '@/components/common/Badge'
-import { BrandIcon } from '@/components/common/BrandIcon'
-import { CONNECTORS } from '@/data/connectors'
 
 const TYPE_OPTIONS: Array<{
   type: IdentifierType
@@ -90,10 +88,6 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: {
   const [type, setType] = useState<IdentifierType>(initialType ?? 'username')
   const [value, setValue] = useState(initialValue ?? '')
   const [depth, setDepth] = useState<InvestigationDepth>(settings.defaultDepth)
-  const [selectedConnectors, setSelectedConnectors] = useState<string[]>(() => {
-    const saved = settings.defaultSelectedConnectors
-    return saved.length > 0 ? [...saved] : ['github', 'bluesky']
-  })
   const [authorised, setAuthorised] = useState(false)
   const [touched, setTouched] = useState(false)
   const [attempted, setAttempted] = useState(false)
@@ -140,7 +134,7 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: {
         type,
         value: value.trim(),
         depth,
-        connectors: selectedConnectors,
+        connectors: settings.defaultSelectedConnectors,
       })
 
       const foundProfiles = (investigation.results ?? []).filter(
@@ -344,66 +338,15 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: {
           </div>
           </fieldset>
 
-          <fieldset>
-            <div className="flex items-center justify-between gap-3">
-              <legend className="label-xs">Connector sources</legend>
-              <span className="text-[9px] text-slate-600">
-                Select sources to query for this investigation.
-              </span>
-            </div>
-            <div className="mt-2.5 grid gap-2 sm:grid-cols-4">
-              {CONNECTORS.map((connector) => {
-                const isSelected = selectedConnectors.includes(connector.id)
-                const isDisabled = !connector.enabled
-                return (
-                  <button
-                    key={connector.id}
-                    type="button"
-                    onClick={() => {
-                      if (isDisabled) return
-                      setSelectedConnectors((prev) =>
-                        prev.includes(connector.id)
-                          ? prev.filter((id) => id !== connector.id)
-                          : [...prev, connector.id]
-                      )
-                    }}
-                    aria-pressed={isSelected}
-                    className={cn(
-                      'flex flex-col items-center gap-2 rounded-xl border p-3 text-left transition-colors',
-                      isSelected
-                        ? 'border-accent/40 bg-accent/[0.06]'
-                        : 'border-line bg-ink-900/40 hover:border-ink-600',
-                      isDisabled && 'opacity-50',
-                    )}
-                    disabled={isDisabled}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <BrandIcon platform={connector.platform} size="sm" className="mt-0.5" />
-                      <span className={cn('text-[11px] font-semibold', isSelected ? 'text-accent' : 'text-slate-300')}>
-                        {connector.name}
-                      </span>
-                    </div>
-                    {isSelected ? (
-                      <CheckCircle className="h-4 w-4 text-accent" aria-hidden />
-                    ) : (
-                      <Check className="h-4 w-4 text-slate-600/50" aria-hidden />
-                    )}
-                    <p className="mt-1.5 text-[9px] leading-relaxed text-slate-500">
-                      {connector.description}
-                    </p>
-                    {!isSelected && connector.status !== 'operational' && (
-                      <span className="mt-0.5 text-[8px] uppercase tracking-[0.06em] text-amber-400">
-                        {connector.status === 'degraded' ? 'Limited availability' : 'Unavailable'}
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-            <p className="mt-1.5 text-[9px] text-slate-500">
-              {selectedConnectors.length} source{selectedConnectors.length === 1 ? '' : 's'} selected
-            </p>
-          </fieldset>
+        <div className="flex items-center gap-2.5 rounded-lg border border-line bg-ink-900/40 px-3 py-2.5 text-[10px] text-slate-500">
+          <Settings className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span>
+            Using {settings.defaultSelectedConnectors.length} default connectors{' '}
+            <Link to="/settings" className="text-slate-400 underline underline-offset-2 hover:text-cyan-200">
+              Manage in Settings
+            </Link>
+          </span>
+        </div>
 
         <div
           className={cn(

@@ -5,6 +5,9 @@ import React from 'react'
 import { InvestigationForm } from '@/components/investigation/InvestigationForm'
 import type { Investigation } from '@/types'
 
+// Mutable config for settings mock
+let mockDefaultConnectors: string[] = ['github', 'bluesky']
+
 vi.mock('@/services/investigationService', () => ({
   createInvestigation: vi.fn(),
 }))
@@ -30,7 +33,7 @@ vi.mock('@/context/settings-context', () => ({
       defaultDepth: 'standard',
       showSyntheticBadges: true,
       connectorOverrides: {},
-      defaultSelectedConnectors: ['github', 'bluesky'],
+      defaultSelectedConnectors: mockDefaultConnectors,
     },
     updateSettings: vi.fn(),
     toggleConnector: vi.fn(),
@@ -90,10 +93,27 @@ function submitForm(container: HTMLElement) {
   fireEvent.click(submitButton)
 }
 
+function renderForm() {
+  return render(
+    <MemoryRouter>
+      <InvestigationForm
+        initialType="username"
+        initialValue="testuser"
+        onComplete={vi.fn()}
+      />
+    </MemoryRouter>,
+  )
+}
+
+function setMockConnectors(connectors: string[]) {
+  mockDefaultConnectors = connectors
+}
+
 describe('InvestigationForm notification wording', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockPushToast.mockClear()
+    setMockConnectors(['github', 'bluesky'])
   })
 
   it('shows "Investigation complete" for fully successful investigations', async () => {
@@ -103,27 +123,16 @@ describe('InvestigationForm notification wording', () => {
     })
     mockCreateInvestigation.mockResolvedValue(investigation)
 
-    const { container } = render(
-      <MemoryRouter>
-        <InvestigationForm
-          initialType="username"
-          initialValue="testuser"
-          onComplete={vi.fn()}
-        />
-      </MemoryRouter>,
-    )
+    const { container } = renderForm()
 
-    // Fill value input
     const valueInput = screen.getByPlaceholderText(/novasec/i)
     await fireEvent.change(valueInput, { target: { value: 'testuser' } })
 
-    // Check authorization checkbox
     const checkbox = screen.getByRole('checkbox', {
       name: /authorisation declaration/i,
     })
     await fireEvent.click(checkbox)
 
-    // Submit
     submitForm(container)
 
     await new Promise((resolve) => setTimeout(resolve, 50))
@@ -145,15 +154,7 @@ describe('InvestigationForm notification wording', () => {
     })
     mockCreateInvestigation.mockResolvedValue(investigation)
 
-    const { container } = render(
-      <MemoryRouter>
-        <InvestigationForm
-          initialType="username"
-          initialValue="testuser"
-          onComplete={vi.fn()}
-        />
-      </MemoryRouter>,
-    )
+    const { container } = renderForm()
 
     const valueInput = screen.getByPlaceholderText(/novasec/i)
     await fireEvent.change(valueInput, { target: { value: 'testuser' } })
@@ -179,15 +180,7 @@ describe('InvestigationForm notification wording', () => {
   it('shows "Investigation could not be completed" when creation throws', async () => {
     mockCreateInvestigation.mockRejectedValue(new Error('API error'))
 
-    const { container } = render(
-      <MemoryRouter>
-        <InvestigationForm
-          initialType="username"
-          initialValue="testuser"
-          onComplete={vi.fn()}
-        />
-      </MemoryRouter>,
-    )
+    const { container } = renderForm()
 
     const valueInput = screen.getByPlaceholderText(/novasec/i)
     await fireEvent.change(valueInput, { target: { value: 'testuser' } })
@@ -206,143 +199,76 @@ describe('InvestigationForm notification wording', () => {
     expect(toast.title).toBe('Investigation could not be completed')
     expect(toast.variant).toBe('error')
   })
+})
 
-  describe('Connector selection', () => {
-    it('defaults to GitHub and Bluesky on fresh installation', () => {
-      const { container } = render(
-        <MemoryRouter>
-          <InvestigationForm
-            initialType="username"
-            initialValue="testuser"
-            onComplete={vi.fn()}
-          />
-        </MemoryRouter>,
-      )
+describe('InvestigationForm connector info', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    setMockConnectors(['github', 'bluesky'])
+  })
 
-      const githubBtn = screen.getByText('GitHub REST API')
-      const blueskyBtn = screen.getByText('Bluesky AppView')
-      expect(githubBtn.closest('button')!).toHaveAttribute('aria-pressed', 'true')
-      expect(blueskyBtn.closest('button')!).toHaveAttribute('aria-pressed', 'true')
+  it('shows default connector count and link to settings', () => {
+    renderForm()
 
-      // Verify mockCreateInvestigation is called with both connectors
-      const valueInput = screen.getByPlaceholderText(/novasec/i)
-      fireEvent.change(valueInput, { target: { value: 'testuser' } })
-      const checkbox = screen.getByRole('checkbox', {
-        name: /authorisation declaration/i,
-      })
-      fireEvent.click(checkbox)
-      submitForm(container)
+    expect(screen.getByText(/Using 2 default connectors/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Manage in Settings/i })).toBeInTheDocument()
+  })
+
+  it('uses defaultSelectedConnectors from settings when submitting', async () => {
+    mockCreateInvestigation.mockResolvedValue(
+      makeInvestigation({
+        status: 'completed',
+        connectorsFailed: 0,
+      }),
+    )
+
+    const { container } = renderForm()
+
+    const valueInput = screen.getByPlaceholderText(/novasec/i)
+    fireEvent.change(valueInput, { target: { value: 'testuser' } })
+    const checkbox = screen.getByRole('checkbox', {
+      name: /authorisation declaration/i,
     })
+    fireEvent.click(checkbox)
+    submitForm(container)
 
-    it('passes selected connectors to createInvestigation', async () => {
-      mockCreateInvestigation.mockResolvedValue(
-        makeInvestigation({
-          status: 'completed',
-          connectorsFailed: 0,
-        }),
-      )
+    await new Promise((resolve) => setTimeout(resolve, 50))
 
-      const { container } = render(
-        <MemoryRouter>
-          <InvestigationForm
-            initialType="username"
-            initialValue="testuser"
-            onComplete={vi.fn()}
-          />
-        </MemoryRouter>,
-      )
+    expect(mockCreateInvestigation).toHaveBeenCalled()
+    const callArgs = mockCreateInvestigation.mock.calls[0][0]
+    expect(callArgs.connectors).toEqual(['github', 'bluesky'])
+  })
 
-      const valueInput = screen.getByPlaceholderText(/novasec/i)
-      fireEvent.change(valueInput, { target: { value: 'testuser' } })
-      const checkbox = screen.getByRole('checkbox', {
-        name: /authorisation declaration/i,
-      })
-      fireEvent.click(checkbox)
+  it('shows custom connector count when more defaults are configured', () => {
+    setMockConnectors(['github', 'bluesky', 'mastodon', 'keybase'])
+    renderForm()
 
-      // Deselect GitHub, keep only Bluesky
-      const githubBtn = screen.getByText('GitHub REST API')
-      fireEvent.click(githubBtn.closest('button')!)
+    expect(screen.getByText(/Using 4 default connectors/)).toBeInTheDocument()
+  })
 
-      submitForm(container)
+  it('uses custom default connectors from settings when submitting', async () => {
+    mockCreateInvestigation.mockResolvedValue(
+      makeInvestigation({
+        status: 'completed',
+        connectorsFailed: 0,
+      }),
+    )
 
-      await new Promise((resolve) => setTimeout(resolve, 50))
+    setMockConnectors(['github', 'bluesky', 'mastodon', 'keybase'])
+    const { container } = renderForm()
 
-      expect(mockCreateInvestigation).toHaveBeenCalled()
-      const callArgs = mockCreateInvestigation.mock.calls[0][0]
-      expect(callArgs.connectors).toContain('bluesky')
-      expect(callArgs.connectors).not.toContain('github')
+    const valueInput = screen.getByPlaceholderText(/novasec/i)
+    fireEvent.change(valueInput, { target: { value: 'testuser' } })
+    const checkbox = screen.getByRole('checkbox', {
+      name: /authorisation declaration/i,
     })
+    fireEvent.click(checkbox)
+    submitForm(container)
 
-    it('shows selected source count', () => {
-      render(
-        <MemoryRouter>
-          <InvestigationForm
-            initialType="username"
-            initialValue="testuser"
-            onComplete={vi.fn()}
-          />
-        </MemoryRouter>,
-      )
+    await new Promise((resolve) => setTimeout(resolve, 50))
 
-      // Default: GitHub + Bluesky = 2 sources
-      expect(screen.getByText(/2 sources selected/)).toBeInTheDocument()
-    })
-
-    it('shows availability badges independent of selection', () => {
-      render(
-        <MemoryRouter>
-          <InvestigationForm
-            initialType="username"
-            initialValue="testuser"
-            onComplete={vi.fn()}
-          />
-        </MemoryRouter>,
-      )
-
-      // Reddit should show "Unavailable" badge
-      const redditBtn = screen.getByText('Reddit Public JSON')
-      fireEvent.click(redditBtn.closest('button')!)
-      // The button shows availability info; we just verify it renders without error
-      expect(redditBtn).toBeInTheDocument()
-    })
-
-    it('does not mutate saved defaults when changing per-investigation selection', () => {
-      // Simulate settings with GitHub disabled
-      vi.mocked(mockCreateInvestigation).mockResolvedValue(
-        makeInvestigation({ status: 'completed', connectorsFailed: 0 }),
-      )
-
-      const { container } = render(
-        <MemoryRouter>
-          <InvestigationForm
-            initialType="username"
-            initialValue="testuser"
-            onComplete={vi.fn()}
-          />
-        </MemoryRouter>,
-      )
-
-      // Default state uses settings.connectorOverrides (empty = defaults to GitHub+Bluesky)
-      const githubBtn = screen.getByText('GitHub REST API')
-      expect(githubBtn.closest('button')!).toHaveAttribute('aria-pressed', 'true')
-
-      // Deselect GitHub for this investigation only
-      fireEvent.click(githubBtn.closest('button')!)
-      expect(githubBtn.closest('button')!).not.toHaveAttribute('aria-pressed', 'true')
-
-      // Submit and verify
-      const valueInput = screen.getByPlaceholderText(/novasec/i)
-      fireEvent.change(valueInput, { target: { value: 'testuser' } })
-      const checkbox = screen.getByRole('checkbox', {
-        name: /authorisation declaration/i,
-      })
-      fireEvent.click(checkbox)
-      submitForm(container)
-
-      // Verify the submitted connectors don't include GitHub
-      expect(mockCreateInvestigation).toHaveBeenCalled()
-      const callArgs = mockCreateInvestigation.mock.calls[0][0]
-      expect(callArgs.connectors).not.toContain('github')
-    })
+    expect(mockCreateInvestigation).toHaveBeenCalled()
+    const callArgs = mockCreateInvestigation.mock.calls[0][0]
+    expect(callArgs.connectors).toEqual(['github', 'bluesky', 'mastodon', 'keybase'])
   })
 })
