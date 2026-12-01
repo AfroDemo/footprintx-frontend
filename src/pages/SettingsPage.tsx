@@ -98,7 +98,7 @@ export function SettingsPage() {
   const enabledConnectorIds = settings.enabledConnectors
   const enabledConnectors = connectors.map((connector) => ({
     ...connector,
-    enabled: enabledConnectorIds.includes(connector.id),
+    enabled: enabledConnectorIds.includes(connector.platform),
   }))
   const enabledCount = enabledConnectors.filter((connector) => connector.enabled).length
   const filteredConnectors =
