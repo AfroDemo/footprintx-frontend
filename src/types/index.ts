@@ -64,6 +64,7 @@ export interface Investigation {
   operator: string
   connectorsQueried: number
   connectorsFailed: number
+  connectorsSelected?: string[]
   results: DiscoveryResult[]
   summary?: string
 }
@@ -75,6 +76,7 @@ export interface InvestigationListItem {
   depth: InvestigationDepth
   connectorsQueried: number
   connectorsFailed: number
+  connectorsSelected?: string[]
   resultsCount: number
   foundCount: number
   notFoundCount: number
@@ -118,6 +120,7 @@ export interface AppSettings {
   defaultDepth: InvestigationDepth
   showSyntheticBadges: boolean
   connectorOverrides: Record<string, boolean>
+  defaultSelectedConnectors: string[]
 }
 
 export interface InvestigationDraft {

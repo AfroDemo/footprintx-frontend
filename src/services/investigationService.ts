@@ -29,6 +29,7 @@ export interface CreateInvestigationRequest {
   type: IdentifierType
   value: string
   depth: InvestigationDepth
+  connectors?: string[]
 }
 
 export interface InvestigationResponse {

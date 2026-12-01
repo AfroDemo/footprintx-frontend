@@ -20,6 +20,7 @@ import {
 import type { ConnectorCategory, Connector, InvestigationDepth } from '@/types'
 import { listConnectors } from '@/services/investigationService'
 import { CONNECTOR_CATEGORY_LABELS } from '@/data/platforms'
+import { CONNECTORS } from '@/data/connectors'
 import { useSettings } from '@/context/settings-context'
 import { useToast } from '@/context/toast-context'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -338,6 +339,73 @@ export function SettingsPage() {
                 />
               </div>
             </div>
+
+            <div className="flex items-center justify-between gap-4 px-5 py-3.5">
+                <div>
+                  <p className="text-[11px] font-medium text-slate-300">
+                    Default investigation connectors
+                  </p>
+                  <p className="mt-0.5 text-[9px] text-slate-500">
+                    Connectors selected by default for new investigations.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {CONNECTORS.map((connector) => {
+                    const isSelected = settings.defaultSelectedConnectors.includes(
+                      connector.id,
+                    )
+                    return (
+                      <button
+                        key={connector.id}
+                        type="button"
+                        onClick={() => {
+                          updateSettings({
+                            defaultSelectedConnectors: isSelected
+                              ? settings.defaultSelectedConnectors.filter(
+                                  (id) => id !== connector.id,
+                                )
+                              : [
+                                  ...settings.defaultSelectedConnectors,
+                                  connector.id,
+                                ],
+                          })
+                        }}
+                        aria-pressed={isSelected}
+                        className={cn(
+                          'flex flex-col items-center gap-2 rounded-xl border p-3 text-left transition-colors',
+                          isSelected
+                            ? 'border-accent/40 bg-accent/[0.06]'
+                            : 'border-line bg-ink-900/40 hover:border-ink-600',
+                          !connector.enabled && 'opacity-50',
+                        )}
+                        disabled={!connector.enabled}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <BrandIcon
+                            platform={connector.platform}
+                            size="sm"
+                            className="mt-0.5"
+                          />
+                          <span className={cn(
+                            'text-[10px] font-semibold',
+                            isSelected ? 'text-accent' : 'text-slate-300',
+                          )}>
+                            {connector.name}
+                          </span>
+                        </div>
+                        {!isSelected &&
+                          connector.status !== 'operational' && (
+                            <span className="mt-0.5 text-[8px] uppercase tracking-[0.06em] text-amber-400">
+                              {connector.status === 'degraded'
+                                ? 'Limited availability'
+                                : 'Unavailable'}
+                            </span>
+                          )}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
 
             <div className="border-t border-line-soft px-5 py-3">
               {confirmPreferencesReset ? (

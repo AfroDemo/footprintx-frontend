@@ -6,13 +6,46 @@ import { DEFAULT_SETTINGS, SettingsContext } from './settings-context'
 
 const STORAGE_KEY = 'footprintx.settings.v1'
 
+// Maps legacy connector IDs to canonical backend IDs.
+const CONNECTOR_ID_MIGRATION: Record<string, string> = {
+  'github-users': 'github',
+  'keybase-lookup': 'keybase',
+  'mastodon-lookup': 'mastodon',
+  'bluesky-appview': 'bluesky',
+  'hackernews-algolia': 'hackernews',
+  'npm-registry': 'npm',
+  'reddit-public': 'reddit',
+  'gravatar-hash': 'gravatar',
+}
+
+function migrateConnectorIds(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => {
+      if (typeof item === 'string') {
+        return CONNECTOR_ID_MIGRATION[item] ?? item
+      }
+      return item
+    })
+  }
+  if (value && typeof value === 'object') {
+    const result: Record<string, unknown> = {}
+    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+      const migratedKey = CONNECTOR_ID_MIGRATION[key] ?? key
+      result[migratedKey] = val
+    }
+    return result
+  }
+  return value
+}
+
 function loadSettings(): AppSettings {
   const stored = readStorage<Partial<AppSettings> | null>(STORAGE_KEY, null)
   if (!stored) return DEFAULT_SETTINGS
+  const migrated = migrateConnectorIds(stored) as Partial<AppSettings>
   return {
     ...DEFAULT_SETTINGS,
-    ...stored,
-    connectorOverrides: { ...DEFAULT_SETTINGS.connectorOverrides, ...stored.connectorOverrides },
+    ...migrated,
+    connectorOverrides: { ...DEFAULT_SETTINGS.connectorOverrides, ...(migrated.connectorOverrides ?? {}) },
   }
 }
 

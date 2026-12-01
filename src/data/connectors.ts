@@ -9,7 +9,7 @@ import type { Connector } from '@/types'
  */
 export const CONNECTORS: Connector[] = [
   {
-    id: 'github-users',
+    id: 'github',
     name: 'GitHub REST API',
     platform: 'github',
     category: 'developer',
@@ -22,7 +22,7 @@ export const CONNECTORS: Connector[] = [
     docsUrl: 'https://docs.github.com/en/rest/users/users',
   },
   {
-    id: 'reddit-public',
+    id: 'reddit',
     name: 'Reddit Public JSON',
     platform: 'reddit',
     category: 'forum',
@@ -36,7 +36,7 @@ export const CONNECTORS: Connector[] = [
     docsUrl: 'https://www.reddit.com/dev/api/',
   },
   {
-    id: 'mastodon-lookup',
+    id: 'mastodon',
     name: 'Mastodon Account Lookup',
     platform: 'mastodon',
     category: 'social',
@@ -50,7 +50,7 @@ export const CONNECTORS: Connector[] = [
     docsUrl: 'https://docs.joinmastodon.org/methods/accounts/',
   },
   {
-    id: 'bluesky-appview',
+    id: 'bluesky',
     name: 'Bluesky AppView',
     platform: 'bluesky',
     category: 'social',
@@ -64,7 +64,7 @@ export const CONNECTORS: Connector[] = [
     docsUrl: 'https://docs.bsky.app/docs/api/app-bsky-actor-get-profile',
   },
   {
-    id: 'hackernews-algolia',
+    id: 'hackernews',
     name: 'Hacker News (Algolia)',
     platform: 'hackernews',
     category: 'forum',
@@ -78,7 +78,7 @@ export const CONNECTORS: Connector[] = [
     docsUrl: 'https://hn.algolia.com/api',
   },
   {
-    id: 'npm-registry',
+    id: 'npm',
     name: 'npm Registry',
     platform: 'npm',
     category: 'developer',
@@ -92,7 +92,7 @@ export const CONNECTORS: Connector[] = [
     docsUrl: 'https://registry.npmjs.org/',
   },
   {
-    id: 'keybase-lookup',
+    id: 'keybase',
     name: 'Keybase Lookup',
     platform: 'keybase',
     category: 'identity',
@@ -105,7 +105,7 @@ export const CONNECTORS: Connector[] = [
     docsUrl: 'https://keybase.io/docs/api/1.0',
   },
   {
-    id: 'gravatar-hash',
+    id: 'gravatar',
     name: 'Gravatar Profile Lookup',
     platform: 'gravatar',
     category: 'email',
