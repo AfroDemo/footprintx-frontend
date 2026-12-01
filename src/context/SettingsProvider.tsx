@@ -56,6 +56,11 @@ function loadSettings(): AppSettings {
     migrated.enabledConnectors = DEFAULT_SETTINGS.enabledConnectors
   }
   
+  // Safety: if enabledConnectors is missing or empty, populate with all defaults
+  if (!migrated.enabledConnectors || migrated.enabledConnectors.length === 0) {
+    migrated.enabledConnectors = DEFAULT_SETTINGS.enabledConnectors
+  }
+  
   return {
     ...DEFAULT_SETTINGS,
     ...migrated,
