@@ -86,6 +86,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       enabledConnectors: enabled
         ? [...current.enabledConnectors, connectorId]
         : current.enabledConnectors.filter((id) => id !== connectorId),
+      defaultSelectedConnectors: enabled
+        ? [...current.defaultSelectedConnectors, connectorId]
+        : current.defaultSelectedConnectors.filter((id) => id !== connectorId),
     }))
   }, [])
 
