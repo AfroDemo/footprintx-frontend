@@ -8,11 +8,8 @@ import { cn } from '@/utils/cn'
 
 export function CollectionPlan() {
   const { settings } = useSettings()
-  const connectors = CONNECTORS.map((connector) => ({
-    ...connector,
-    enabled: settings.connectorOverrides[connector.id] ?? connector.enabled,
-  }))
-  const enabled = connectors.filter((connector) => connector.enabled)
+  const defaultConnectors = settings.defaultSelectedConnectors
+  const connectors = CONNECTORS.filter((connector) => defaultConnectors.includes(connector.id))
   const retentionLabel = settings.retentionDays === 0 ? 'Indefinite' : `${settings.retentionDays} days`
 
   const safeguards = [
@@ -30,7 +27,7 @@ export function CollectionPlan() {
           <div>
             <h2 className="text-[13px] font-semibold text-slate-100">Collection plan</h2>
             <p className="mt-1 text-[11px] text-slate-500">
-              {enabled.length} of {connectors.length} connectors enabled
+              {connectors.length} default connector{connectors.length === 1 ? '' : 's'}
             </p>
           </div>
           <Link

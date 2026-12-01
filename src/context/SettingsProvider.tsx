@@ -24,14 +24,14 @@ function migrateConnectorIds(value: unknown): unknown {
       if (typeof item === 'string') {
         return CONNECTOR_ID_MIGRATION[item] ?? item
       }
-      return item
+      return migrateConnectorIds(item)
     })
   }
   if (value && typeof value === 'object') {
     const result: Record<string, unknown> = {}
     for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
       const migratedKey = CONNECTOR_ID_MIGRATION[key] ?? key
-      result[migratedKey] = val
+      result[migratedKey] = migrateConnectorIds(val)
     }
     return result
   }
