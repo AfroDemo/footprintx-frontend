@@ -30,7 +30,7 @@ vi.mock('@/context/settings-context', () => ({
       defaultDepth: 'standard',
       showSyntheticBadges: true,
       connectorOverrides: {},
-      defaultSelectedConnectors: ['github', 'keybase'],
+      defaultSelectedConnectors: ['github', 'bluesky'],
     },
     updateSettings: vi.fn(),
     toggleConnector: vi.fn(),
@@ -208,7 +208,7 @@ describe('InvestigationForm notification wording', () => {
   })
 
   describe('Connector selection', () => {
-    it('defaults to GitHub and Keybase on fresh installation', () => {
+    it('defaults to GitHub and Bluesky on fresh installation', () => {
       const { container } = render(
         <MemoryRouter>
           <InvestigationForm
@@ -220,9 +220,9 @@ describe('InvestigationForm notification wording', () => {
       )
 
       const githubBtn = screen.getByText('GitHub REST API')
-      const keybaseBtn = screen.getByText('Keybase Lookup')
+      const blueskyBtn = screen.getByText('Bluesky AppView')
       expect(githubBtn.closest('button')!).toHaveAttribute('aria-pressed', 'true')
-      expect(keybaseBtn.closest('button')!).toHaveAttribute('aria-pressed', 'true')
+      expect(blueskyBtn.closest('button')!).toHaveAttribute('aria-pressed', 'true')
 
       // Verify mockCreateInvestigation is called with both connectors
       const valueInput = screen.getByPlaceholderText(/novasec/i)
@@ -259,7 +259,7 @@ describe('InvestigationForm notification wording', () => {
       })
       fireEvent.click(checkbox)
 
-      // Deselect GitHub, keep only Keybase
+      // Deselect GitHub, keep only Bluesky
       const githubBtn = screen.getByText('GitHub REST API')
       fireEvent.click(githubBtn.closest('button')!)
 
@@ -269,7 +269,7 @@ describe('InvestigationForm notification wording', () => {
 
       expect(mockCreateInvestigation).toHaveBeenCalled()
       const callArgs = mockCreateInvestigation.mock.calls[0][0]
-      expect(callArgs.connectors).toContain('keybase')
+      expect(callArgs.connectors).toContain('bluesky')
       expect(callArgs.connectors).not.toContain('github')
     })
 
@@ -284,7 +284,7 @@ describe('InvestigationForm notification wording', () => {
         </MemoryRouter>,
       )
 
-      // Default: GitHub + Keybase = 2 sources
+      // Default: GitHub + Bluesky = 2 sources
       expect(screen.getByText(/2 sources selected/)).toBeInTheDocument()
     })
 
@@ -322,7 +322,7 @@ describe('InvestigationForm notification wording', () => {
         </MemoryRouter>,
       )
 
-      // Default state uses settings.connectorOverrides (empty = defaults to GitHub+Keybase)
+      // Default state uses settings.connectorOverrides (empty = defaults to GitHub+Bluesky)
       const githubBtn = screen.getByText('GitHub REST API')
       expect(githubBtn.closest('button')!).toHaveAttribute('aria-pressed', 'true')
 
