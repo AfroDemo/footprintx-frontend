@@ -5,7 +5,7 @@ import type { AppSettings } from '@/types'
 import { DEFAULT_SETTINGS, SettingsContext } from './settings-context'
 
 const STORAGE_KEY = 'footprintx.settings.v1'
-const CURRENT_SETTINGS_VERSION = 4
+const CURRENT_SETTINGS_VERSION = 5
 
 function loadSettings(): AppSettings {
   const DEFAULT_ENABLED = ['github', 'bluesky']
@@ -16,11 +16,15 @@ function loadSettings(): AppSettings {
     
     const stored = JSON.parse(raw) as Partial<AppSettings>
     
-    // Version-based migration: if stored version < 4, reset enabledConnectors to github + bluesky
+    // Version-based migration: if stored version < 5, reset enabledConnectors to github + bluesky
+    // v5: fixes corrupted enabledConnectors from legacy connector.id vs platform mismatch
     const storedVersion = stored.settingsVersion ?? 1
     let migrated: Partial<AppSettings> = { ...stored }
     
     if (storedVersion < 4) {
+      migrated.enabledConnectors = ['github', 'bluesky']
+    }
+    if (storedVersion < 5) {
       migrated.enabledConnectors = ['github', 'bluesky']
     }
     
@@ -76,22 +80,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }))
   }, [])
 
-  const toggleConnectorEnabled = useCallback((connectorId: string) => {
-    setSettings((current) => {
-      const isEnabled = current.enabledConnectors.includes(connectorId)
-      const updatedEnabled = isEnabled
-        ? current.enabledConnectors.filter((id) => id !== connectorId)
-        : [...current.enabledConnectors, connectorId]
-      // If disabling a connector that's in defaultSelectedConnectors, remove it from defaults too
-      const updatedDefaults = isEnabled
-        ? current.defaultSelectedConnectors.filter((id) => id !== connectorId)
-        : current.defaultSelectedConnectors
-      return {
-        ...current,
-        enabledConnectors: updatedEnabled,
-        defaultSelectedConnectors: updatedDefaults,
-      }
-    })
+  const toggleConnectorEnabled = useCallback((connectorId: string, enabled: boolean) => {
+    setSettings((current) => ({
+      ...current,
+      enabledConnectors: enabled
+        ? [...current.enabledConnectors, connectorId]
+        : current.enabledConnectors.filter((id) => id !== connectorId),
+    }))
   }, [])
 
   const resetSettings = useCallback(() => {

@@ -9,14 +9,14 @@ export const DEFAULT_SETTINGS: AppSettings = {
   connectorOverrides: {},
   defaultSelectedConnectors: ['github', 'bluesky'],
   enabledConnectors: ['github', 'bluesky'],
-  settingsVersion: 4,
+  settingsVersion: 5,
 }
 
 export interface SettingsContextValue {
   settings: AppSettings
   updateSettings: (patch: Partial<AppSettings>) => void
   toggleConnector: (connectorId: string, enabled: boolean) => void
-  toggleConnectorEnabled: (connectorId: string) => void
+  toggleConnectorEnabled: (connectorId: string, enabled: boolean) => void
   resetSettings: () => void
 }
 
