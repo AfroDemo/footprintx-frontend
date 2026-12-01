@@ -104,9 +104,9 @@ export function SettingsPage() {
   const filteredConnectors =
     category === 'all' ? enabledConnectors : enabledConnectors.filter((connector) => connector.category === category)
 
-  const handleToggleConnector = (id: string, name: string) => {
+  const handleToggleConnector = (id: string, name: string, checked?: boolean) => {
     toggleConnectorEnabled(id)
-    const isEnabled = enabledConnectorIds.includes(id)
+    const isEnabled = checked ?? enabledConnectorIds.includes(id)
     pushToast({
       title: isEnabled ? 'Connector disabled' : 'Connector enabled',
       description: `${name} will ${isEnabled ? 'be excluded from' : 'be included in'} new investigations.`,
@@ -240,7 +240,7 @@ export function SettingsPage() {
                     </span>
                     <Toggle
                       checked={connector.enabled}
-                      onChange={() => handleToggleConnector(connector.id, connector.name)}
+                      onChange={(checked) => handleToggleConnector(connector.id, connector.name, checked)}
                       label={`${connector.enabled ? 'Disable' : 'Enable'} ${connector.name}`}
                     />
                   </div>
