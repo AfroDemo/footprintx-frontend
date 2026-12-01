@@ -121,6 +121,7 @@ export interface AppSettings {
   showSyntheticBadges: boolean
   connectorOverrides: Record<string, boolean>
   defaultSelectedConnectors: string[]
+  settingsVersion: number
 }
 
 export interface InvestigationDraft {

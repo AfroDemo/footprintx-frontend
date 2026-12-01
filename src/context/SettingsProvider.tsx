@@ -5,6 +5,7 @@ import type { AppSettings } from '@/types'
 import { DEFAULT_SETTINGS, SettingsContext } from './settings-context'
 
 const STORAGE_KEY = 'footprintx.settings.v1'
+const CURRENT_SETTINGS_VERSION = 2
 
 // Maps legacy connector IDs to canonical backend IDs.
 const CONNECTOR_ID_MIGRATION: Record<string, string> = {
@@ -41,10 +42,19 @@ function migrateConnectorIds(value: unknown): unknown {
 function loadSettings(): AppSettings {
   const stored = readStorage<Partial<AppSettings> | null>(STORAGE_KEY, null)
   if (!stored) return DEFAULT_SETTINGS
-  const migrated = migrateConnectorIds(stored) as Partial<AppSettings>
+  
+  const storedVersion = stored.settingsVersion ?? 1
+  let migrated = migrateConnectorIds(stored) as Partial<AppSettings>
+  
+  // Version-based migration: if stored version < 2, force defaults to github + bluesky
+  if (storedVersion < 2) {
+    migrated.defaultSelectedConnectors = ['github', 'bluesky']
+  }
+  
   return {
     ...DEFAULT_SETTINGS,
     ...migrated,
+    settingsVersion: CURRENT_SETTINGS_VERSION,
     connectorOverrides: { ...DEFAULT_SETTINGS.connectorOverrides, ...(migrated.connectorOverrides ?? {}) },
   }
 }

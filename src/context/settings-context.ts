@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showSyntheticBadges: true,
   connectorOverrides: {},
   defaultSelectedConnectors: ['github', 'bluesky'],
+  settingsVersion: 2,
 }
 
 export interface SettingsContextValue {
