@@ -63,7 +63,7 @@ const STATUS_STYLES = {
 export function SettingsPage() {
   useDocumentTitle('Settings')
   const { hash } = useLocation()
-  const { settings, updateSettings, toggleConnector, resetSettings } = useSettings()
+  const { settings, updateSettings, toggleConnectorEnabled, resetSettings } = useSettings()
   const { pushToast } = useToast()
 
   const [category, setCategory] = useState<CategoryFilter>('all')
@@ -95,19 +95,21 @@ export function SettingsPage() {
     return () => { cancelled = true }
   }, [])
 
+  const enabledConnectorIds = settings.enabledConnectors
   const enabledConnectors = connectors.map((connector) => ({
     ...connector,
-    enabled: settings.connectorOverrides[connector.id] ?? connector.enabled,
+    enabled: enabledConnectorIds.includes(connector.id),
   }))
   const enabledCount = enabledConnectors.filter((connector) => connector.enabled).length
   const filteredConnectors =
     category === 'all' ? enabledConnectors : enabledConnectors.filter((connector) => connector.category === category)
 
-  const handleToggleConnector = (id: string, name: string, enabled: boolean) => {
-    toggleConnector(id, enabled)
+  const handleToggleConnector = (id: string, name: string) => {
+    toggleConnectorEnabled(id)
+    const isEnabled = enabledConnectorIds.includes(id)
     pushToast({
-      title: enabled ? 'Connector enabled' : 'Connector disabled',
-      description: `${name} will ${enabled ? 'be included in' : 'be excluded from'} new investigations.`,
+      title: isEnabled ? 'Connector disabled' : 'Connector enabled',
+      description: `${name} will ${isEnabled ? 'be excluded from' : 'be included in'} new investigations.`,
       variant: 'info',
     })
   }
@@ -238,9 +240,7 @@ export function SettingsPage() {
                     </span>
                     <Toggle
                       checked={connector.enabled}
-                      onChange={(enabled) =>
-                        handleToggleConnector(connector.id, connector.name, enabled)
-                      }
+                      onChange={() => handleToggleConnector(connector.id, connector.name)}
                       label={`${connector.enabled ? 'Disable' : 'Enable'} ${connector.name}`}
                     />
                   </div>
@@ -346,11 +346,11 @@ export function SettingsPage() {
                     Default investigation connectors
                   </p>
                   <p className="mt-0.5 text-[9px] text-slate-500">
-                    {settings.defaultSelectedConnectors.length} connector{settings.defaultSelectedConnectors.length === 1 ? '' : 's'} active for new investigations.
+                    {settings.defaultSelectedConnectors.filter((id) => settings.enabledConnectors.includes(id)).length} connector{settings.defaultSelectedConnectors.filter((id) => settings.enabledConnectors.includes(id)).length === 1 ? '' : 's'} active for new investigations.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {CONNECTORS.filter((connector) => settings.defaultSelectedConnectors.includes(connector.id)).map((connector) => (
+                  {CONNECTORS.filter((connector) => settings.defaultSelectedConnectors.includes(connector.id) && settings.enabledConnectors.includes(connector.id)).map((connector) => (
                     <button
                       key={connector.id}
                       type="button"
@@ -365,9 +365,7 @@ export function SettingsPage() {
                       className={cn(
                         'flex flex-col items-center gap-2 rounded-xl border p-3 text-left transition-colors',
                         'border-accent/40 bg-accent/[0.06]',
-                        !connector.enabled && 'opacity-50',
                       )}
-                      disabled={!connector.enabled}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <BrandIcon

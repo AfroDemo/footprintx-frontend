@@ -5,7 +5,7 @@ import type { AppSettings } from '@/types'
 import { DEFAULT_SETTINGS, SettingsContext } from './settings-context'
 
 const STORAGE_KEY = 'footprintx.settings.v1'
-const CURRENT_SETTINGS_VERSION = 2
+const CURRENT_SETTINGS_VERSION = 3
 
 // Maps legacy connector IDs to canonical backend IDs.
 const CONNECTOR_ID_MIGRATION: Record<string, string> = {
@@ -51,6 +51,11 @@ function loadSettings(): AppSettings {
     migrated.defaultSelectedConnectors = ['github', 'bluesky']
   }
   
+  // Version-based migration: if stored version < 3, add enabledConnectors with all connectors
+  if (storedVersion < 3) {
+    migrated.enabledConnectors = DEFAULT_SETTINGS.enabledConnectors
+  }
+  
   return {
     ...DEFAULT_SETTINGS,
     ...migrated,
@@ -77,13 +82,31 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }))
   }, [])
 
+  const toggleConnectorEnabled = useCallback((connectorId: string) => {
+    setSettings((current) => {
+      const isEnabled = current.enabledConnectors.includes(connectorId)
+      const updatedEnabled = isEnabled
+        ? current.enabledConnectors.filter((id) => id !== connectorId)
+        : [...current.enabledConnectors, connectorId]
+      // If disabling a connector that's in defaultSelectedConnectors, remove it from defaults too
+      const updatedDefaults = isEnabled
+        ? current.defaultSelectedConnectors.filter((id) => id !== connectorId)
+        : current.defaultSelectedConnectors
+      return {
+        ...current,
+        enabledConnectors: updatedEnabled,
+        defaultSelectedConnectors: updatedDefaults,
+      }
+    })
+  }, [])
+
   const resetSettings = useCallback(() => {
     setSettings(DEFAULT_SETTINGS)
   }, [])
 
   const value = useMemo(
-    () => ({ settings, updateSettings, toggleConnector, resetSettings }),
-    [settings, updateSettings, toggleConnector, resetSettings],
+    () => ({ settings, updateSettings, toggleConnector, toggleConnectorEnabled, resetSettings }),
+    [settings, updateSettings, toggleConnector, toggleConnectorEnabled, resetSettings],
   )
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>

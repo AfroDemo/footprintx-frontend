@@ -8,7 +8,9 @@ import { cn } from '@/utils/cn'
 
 export function CollectionPlan() {
   const { settings } = useSettings()
-  const defaultConnectors = settings.defaultSelectedConnectors
+  const defaultConnectors = settings.defaultSelectedConnectors.filter((id) =>
+    settings.enabledConnectors.includes(id),
+  )
   const connectors = CONNECTORS.filter((connector) => defaultConnectors.includes(connector.id))
   const retentionLabel = settings.retentionDays === 0 ? 'Indefinite' : `${settings.retentionDays} days`
 

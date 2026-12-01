@@ -8,13 +8,15 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showSyntheticBadges: true,
   connectorOverrides: {},
   defaultSelectedConnectors: ['github', 'bluesky'],
-  settingsVersion: 2,
+  enabledConnectors: ['github', 'reddit', 'mastodon', 'bluesky', 'hackernews', 'npm', 'keybase', 'gravatar'],
+  settingsVersion: 3,
 }
 
 export interface SettingsContextValue {
   settings: AppSettings
   updateSettings: (patch: Partial<AppSettings>) => void
   toggleConnector: (connectorId: string, enabled: boolean) => void
+  toggleConnectorEnabled: (connectorId: string) => void
   resetSettings: () => void
 }
 

@@ -7,6 +7,7 @@ import type { Investigation } from '@/types'
 
 // Mutable config for settings mock
 let mockDefaultConnectors: string[] = ['github', 'bluesky']
+let mockEnabledConnectors: string[] = ['github', 'reddit', 'mastodon', 'bluesky', 'hackernews', 'npm', 'keybase', 'gravatar']
 
 vi.mock('@/services/investigationService', () => ({
   createInvestigation: vi.fn(),
@@ -34,9 +35,11 @@ vi.mock('@/context/settings-context', () => ({
       showSyntheticBadges: true,
       connectorOverrides: {},
       defaultSelectedConnectors: mockDefaultConnectors,
+      enabledConnectors: mockEnabledConnectors,
     },
     updateSettings: vi.fn(),
     toggleConnector: vi.fn(),
+    toggleConnectorEnabled: vi.fn(),
     resetSettings: vi.fn(),
   })),
   SettingsProvider: ({ children }: { children: React.ReactNode }) => (
@@ -93,6 +96,14 @@ function submitForm(container: HTMLElement) {
   fireEvent.click(submitButton)
 }
 
+function setMockDefaultConnectors(connectors: string[]) {
+  mockDefaultConnectors = connectors
+}
+
+function setMockEnabledConnectors(connectors: string[]) {
+  mockEnabledConnectors = connectors
+}
+
 function renderForm() {
   return render(
     <MemoryRouter>
@@ -105,15 +116,12 @@ function renderForm() {
   )
 }
 
-function setMockConnectors(connectors: string[]) {
-  mockDefaultConnectors = connectors
-}
-
 describe('InvestigationForm notification wording', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockPushToast.mockClear()
-    setMockConnectors(['github', 'bluesky'])
+    setMockDefaultConnectors(['github', 'bluesky'])
+    setMockEnabledConnectors(['github', 'reddit', 'mastodon', 'bluesky', 'hackernews', 'npm', 'keybase', 'gravatar'])
   })
 
   it('shows "Investigation complete" for fully successful investigations', async () => {
@@ -204,17 +212,19 @@ describe('InvestigationForm notification wording', () => {
 describe('InvestigationForm connector info', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    setMockConnectors(['github', 'bluesky'])
+    setMockDefaultConnectors(['github', 'bluesky'])
+    setMockEnabledConnectors(['github', 'reddit', 'mastodon', 'bluesky', 'hackernews', 'npm', 'keybase', 'gravatar'])
   })
 
-  it('shows default connector count and link to settings', () => {
+  it('shows active connector count and link to settings', () => {
     renderForm()
 
-    expect(screen.getByText(/Using 2 default connectors/)).toBeInTheDocument()
+    // Active connectors = defaultSelectedConnectors filtered by enabledConnectors
+    expect(screen.getByText(/Using 2 connectors/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Manage in Settings/i })).toBeInTheDocument()
   })
 
-  it('uses defaultSelectedConnectors from settings when submitting', async () => {
+  it('uses active connectors (filtered by enabled) when submitting', async () => {
     mockCreateInvestigation.mockResolvedValue(
       makeInvestigation({
         status: 'completed',
@@ -239,14 +249,14 @@ describe('InvestigationForm connector info', () => {
     expect(callArgs.connectors).toEqual(['github', 'bluesky'])
   })
 
-  it('shows custom connector count when more defaults are configured', () => {
-    setMockConnectors(['github', 'bluesky', 'mastodon', 'keybase'])
+  it('shows custom connector count when more defaults are configured and enabled', () => {
+    setMockDefaultConnectors(['github', 'bluesky', 'mastodon', 'keybase'])
     renderForm()
 
-    expect(screen.getByText(/Using 4 default connectors/)).toBeInTheDocument()
+    expect(screen.getByText(/Using 4 connectors/)).toBeInTheDocument()
   })
 
-  it('uses custom default connectors from settings when submitting', async () => {
+  it('uses custom active connectors from settings when submitting', async () => {
     mockCreateInvestigation.mockResolvedValue(
       makeInvestigation({
         status: 'completed',
@@ -254,7 +264,7 @@ describe('InvestigationForm connector info', () => {
       }),
     )
 
-    setMockConnectors(['github', 'bluesky', 'mastodon', 'keybase'])
+    setMockDefaultConnectors(['github', 'bluesky', 'mastodon', 'keybase'])
     const { container } = renderForm()
 
     const valueInput = screen.getByPlaceholderText(/novasec/i)
@@ -270,5 +280,60 @@ describe('InvestigationForm connector info', () => {
     expect(mockCreateInvestigation).toHaveBeenCalled()
     const callArgs = mockCreateInvestigation.mock.calls[0][0]
     expect(callArgs.connectors).toEqual(['github', 'bluesky', 'mastodon', 'keybase'])
+  })
+
+  it('excludes disabled connectors from active list', () => {
+    setMockEnabledConnectors(['github', 'reddit', 'bluesky', 'hackernews', 'npm', 'keybase', 'gravatar']) // mastodon disabled
+    setMockDefaultConnectors(['github', 'bluesky', 'mastodon'])
+    renderForm()
+
+    // Only github and bluesky are both default AND enabled
+    expect(screen.getByText(/Using 2 connectors/)).toBeInTheDocument()
+  })
+
+  it('excludes disabled connectors from submission payload', async () => {
+    mockCreateInvestigation.mockResolvedValue(
+      makeInvestigation({
+        status: 'completed',
+        connectorsFailed: 0,
+      }),
+    )
+
+    setMockEnabledConnectors(['github', 'reddit', 'bluesky', 'hackernews', 'npm', 'keybase', 'gravatar']) // mastodon disabled
+    setMockDefaultConnectors(['github', 'bluesky', 'mastodon'])
+
+    const { container } = renderForm()
+
+    const valueInput = screen.getByPlaceholderText(/novasec/i)
+    fireEvent.change(valueInput, { target: { value: 'testuser' } })
+    const checkbox = screen.getByRole('checkbox', {
+      name: /authorisation declaration/i,
+    })
+    fireEvent.click(checkbox)
+    submitForm(container)
+
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(mockCreateInvestigation).toHaveBeenCalled()
+    const callArgs = mockCreateInvestigation.mock.calls[0][0]
+    expect(callArgs.connectors).toEqual(['github', 'bluesky'])
+    expect(callArgs.connectors).not.toContain('mastodon')
+  })
+
+  it('blocks submission when no active connectors', () => {
+    setMockEnabledConnectors([]) // all disabled
+    setMockDefaultConnectors(['github', 'bluesky'])
+    renderForm()
+
+    const valueInput = screen.getByPlaceholderText(/novasec/i)
+    fireEvent.change(valueInput, { target: { value: 'testuser' } })
+    const checkbox = screen.getByRole('checkbox', {
+      name: /authorisation declaration/i,
+    })
+    fireEvent.click(checkbox)
+    submitForm(screen.getByRole('button', { name: /Start investigation/i }).closest('form')!)
+
+    expect(screen.getByText(/No active connectors/)).toBeInTheDocument()
+    expect(mockCreateInvestigation).not.toHaveBeenCalled()
   })
 })

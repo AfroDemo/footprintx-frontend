@@ -111,6 +111,10 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: {
   const ActiveIcon = activeType.icon
   const showError = (touched || attempted) && !validation.valid
 
+  const activeConnectors = settings.defaultSelectedConnectors.filter((id) =>
+    settings.enabledConnectors.includes(id),
+  )
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     setAttempted(true)
@@ -124,6 +128,10 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: {
       setAuthError('Confirm the authorisation declaration before starting an investigation.')
       return
     }
+    if (activeConnectors.length === 0) {
+      setRunError('No active connectors. Enable at least one connector in Settings.')
+      return
+    }
 
     setAuthError(null)
     setRunError(null)
@@ -134,7 +142,7 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: {
         type,
         value: value.trim(),
         depth,
-        connectors: settings.defaultSelectedConnectors,
+        connectors: activeConnectors,
       })
 
       const foundProfiles = (investigation.results ?? []).filter(
@@ -341,7 +349,7 @@ export function InvestigationForm({ initialType, initialValue, onComplete }: {
         <div className="flex items-center gap-2.5 rounded-lg border border-line bg-ink-900/40 px-3 py-2.5 text-[10px] text-slate-500">
           <Settings className="h-3.5 w-3.5 shrink-0" aria-hidden />
           <span>
-            Using {settings.defaultSelectedConnectors.length} default connectors{' '}
+            Using {activeConnectors.length} connector{activeConnectors.length === 1 ? '' : 's'}{' '}
             <Link to="/settings" className="text-slate-400 underline underline-offset-2 hover:text-cyan-200">
               Manage in Settings
             </Link>
