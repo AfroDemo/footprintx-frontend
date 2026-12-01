@@ -346,64 +346,41 @@ export function SettingsPage() {
                     Default investigation connectors
                   </p>
                   <p className="mt-0.5 text-[9px] text-slate-500">
-                    Connectors selected by default for new investigations.
+                    {settings.defaultSelectedConnectors.length} connector{settings.defaultSelectedConnectors.length === 1 ? '' : 's'} active for new investigations.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {CONNECTORS.map((connector) => {
-                    const isSelected = settings.defaultSelectedConnectors.includes(
-                      connector.id,
-                    )
-                    return (
-                      <button
-                        key={connector.id}
-                        type="button"
-                        onClick={() => {
-                          updateSettings({
-                            defaultSelectedConnectors: isSelected
-                              ? settings.defaultSelectedConnectors.filter(
-                                  (id) => id !== connector.id,
-                                )
-                              : [
-                                  ...settings.defaultSelectedConnectors,
-                                  connector.id,
-                                ],
-                          })
-                        }}
-                        aria-pressed={isSelected}
-                        className={cn(
-                          'flex flex-col items-center gap-2 rounded-xl border p-3 text-left transition-colors',
-                          isSelected
-                            ? 'border-accent/40 bg-accent/[0.06]'
-                            : 'border-line bg-ink-900/40 hover:border-ink-600',
-                          !connector.enabled && 'opacity-50',
-                        )}
-                        disabled={!connector.enabled}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <BrandIcon
-                            platform={connector.platform}
-                            size="sm"
-                            className="mt-0.5"
-                          />
-                          <span className={cn(
-                            'text-[10px] font-semibold',
-                            isSelected ? 'text-accent' : 'text-slate-300',
-                          )}>
-                            {connector.name}
-                          </span>
-                        </div>
-                        {!isSelected &&
-                          connector.status !== 'operational' && (
-                            <span className="mt-0.5 text-[8px] uppercase tracking-[0.06em] text-amber-400">
-                              {connector.status === 'degraded'
-                                ? 'Limited availability'
-                                : 'Unavailable'}
-                            </span>
-                          )}
-                      </button>
-                    )
-                  })}
+                  {CONNECTORS.filter((connector) => settings.defaultSelectedConnectors.includes(connector.id)).map((connector) => (
+                    <button
+                      key={connector.id}
+                      type="button"
+                      onClick={() => {
+                        updateSettings({
+                          defaultSelectedConnectors: settings.defaultSelectedConnectors.filter(
+                            (id) => id !== connector.id,
+                          ),
+                        })
+                      }}
+                      aria-pressed={true}
+                      className={cn(
+                        'flex flex-col items-center gap-2 rounded-xl border p-3 text-left transition-colors',
+                        'border-accent/40 bg-accent/[0.06]',
+                        !connector.enabled && 'opacity-50',
+                      )}
+                      disabled={!connector.enabled}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <BrandIcon
+                          platform={connector.platform}
+                          size="sm"
+                          className="mt-0.5"
+                        />
+                        <span className="text-[10px] font-semibold text-accent">
+                          {connector.name}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
                 </div>
               </div>
 
